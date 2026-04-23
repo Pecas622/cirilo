@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { db } from "./firebase.js";
 import {
     collection,
@@ -8,8 +9,13 @@ import {
     deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
+=======
+// ── Estado ──
+>>>>>>> b678614 (primera version)
 let clientes = [];
+let clienteActual = null;
 
+<<<<<<< HEAD
 // LOGIN
 document.getElementById("btnLogin").addEventListener("click", login);
 
@@ -154,3 +160,205 @@ function renderizar(filtro = "") {
 document.getElementById("buscador").addEventListener("input", e => {
     renderizar(e.target.value);
 });
+=======
+// ── Utils ──
+const fmt = n => '$' + Number(n).toLocaleString('es-AR');
+const ahora = () => new Date().toLocaleString('es-AR');
+const uid = () => 'c_' + Date.now();
+
+// ── Storage ──
+const guardar = () => localStorage.setItem('pf_clientes', JSON.stringify(clientes));
+const cargar = () => JSON.parse(localStorage.getItem('pf_clientes') || '[]');
+
+// ── Lógica ──
+const calcularTotal = (m,i) => m + (m*i/100);
+
+function crearCliente(nombre,monto,interes,tipo){
+    return {
+        id: uid(),
+        nombre,
+        monto,
+        interes,
+        tipoPago: tipo,
+        totalDevolver: calcularTotal(monto,interes),
+        totalPagado: 0,
+        historial: [],
+        fecha: ahora()
+    }
+}
+
+function restante(c){
+    return c.totalDevolver - c.totalPagado;
+}
+
+// ── Render ──
+function renderCliente(c){
+    const div = document.createElement('div');
+    div.className = 'cliente-card';
+
+    div.innerHTML = `
+        <div class="cliente-nombre">${c.nombre}</div>
+        <div class="cliente-sub">
+            <span class="tag-plan">${c.tipoPago}</span>
+            <span class="tag-fecha">${c.fecha}</span>
+        </div>
+
+        <div class="card-datos">
+            <div class="dato">Prestado: ${fmt(c.monto)}</div>
+            <div class="dato">Total: ${fmt(c.totalDevolver)}</div>
+            <div class="dato">Pagado: <span class="verde">${fmt(c.totalPagado)}</span></div>
+            <div class="dato">Restante: <span class="rojo">${fmt(restante(c))}</span></div>
+        </div>
+
+        <div class="card-acciones">
+            <button class="btn-pago" onclick="abrirPago('${c.id}')">Pagar</button>
+            <button class="btn-hist" onclick="toggleHist('${c.id}')">Ver pagos</button>
+            <button class="btn-del" onclick="abrirEliminar('${c.id}')">Eliminar</button>
+        </div>
+
+        <div class="historial-wrap" id="hist-${c.id}">
+            ${renderHistorial(c)}
+        </div>
+    `;
+
+    return div;
+}
+
+function renderHistorial(c){
+    if(!c.historial.length) return `<p class="hist-empty">Sin pagos</p>`;
+
+    return c.historial.map(p => `
+        <div class="hist-item">
+            <span>${p.fecha}</span>
+            <span class="hist-monto">${fmt(p.monto)}</span>
+        </div>
+    `).join('');
+}
+
+function render(){
+    const cont = document.getElementById('lista-clientes');
+    cont.innerHTML = '';
+    clientes.forEach(c => cont.appendChild(renderCliente(c)));
+
+    document.getElementById('stat-total').textContent = clientes.length;
+    document.getElementById('stat-cobrado').textContent = fmt(clientes.reduce((s,c)=>s+c.totalPagado,0));
+    document.getElementById('stat-pendiente').textContent = fmt(clientes.reduce((s,c)=>s+restante(c),0));
+}
+
+// ── FORM ──
+document.getElementById('btn-agregar').onclick = () => {
+
+    const nombre = inpNombre.value.trim();
+    const monto = parseFloat(inpMonto.value);
+    const interes = parseFloat(inpInteres.value);
+    const tipo = inpTipo.value;
+
+    if(!nombre || monto<=0) return toast('Datos inválidos');
+
+    const c = crearCliente(nombre,monto,interes,tipo);
+    clientes.push(c);
+    guardar();
+    render();
+
+    inpNombre.value='';
+    inpMonto.value='';
+    inpInteres.value='';
+
+    toast('Cliente agregado');
+}
+
+// ── INPUTS ──
+const inpNombre = document.getElementById('inp-nombre');
+const inpMonto = document.getElementById('inp-monto');
+const inpInteres = document.getElementById('inp-interes');
+const inpTipo = document.getElementById('inp-tipo');
+
+// ── BUSCADOR ──
+document.getElementById('buscador').oninput = e => {
+    const val = e.target.value.toLowerCase();
+    const filtrados = clientes.filter(c => c.nombre.toLowerCase().includes(val));
+
+    const cont = document.getElementById('lista-clientes');
+    cont.innerHTML = '';
+    filtrados.forEach(c => cont.appendChild(renderCliente(c)));
+}
+
+// ── PAGOS ──
+function abrirPago(id){
+    clienteActual = clientes.find(c=>c.id===id);
+    document.getElementById('modal-pago').classList.add('active');
+    document.getElementById('mpago-sub').innerText = clienteActual.nombre;
+}
+
+document.getElementById('mpago-cancel').onclick = cerrarPago;
+
+function cerrarPago(){
+    document.getElementById('modal-pago').classList.remove('active');
+}
+
+document.getElementById('mpago-confirm').onclick = () => {
+    const monto = parseFloat(document.getElementById('mpago-monto').value);
+
+    if(!monto || monto<=0) return;
+
+    clienteActual.totalPagado += monto;
+    clienteActual.historial.push({fecha: ahora(), monto});
+
+    guardar();
+    render();
+    cerrarPago();
+}
+
+// ── ELIMINAR ──
+function abrirEliminar(id){
+    clienteActual = id;
+    document.getElementById('modal-del').classList.add('active');
+}
+
+document.getElementById('mdel-cancel').onclick = ()=> {
+    document.getElementById('modal-del').classList.remove('active');
+}
+
+document.getElementById('mdel-confirm').onclick = ()=> {
+    clientes = clientes.filter(c=>c.id!==clienteActual);
+    guardar();
+    render();
+    document.getElementById('modal-del').classList.remove('active');
+}
+
+// ── HISTORIAL ──
+function toggleHist(id){
+    document.getElementById('hist-'+id).classList.toggle('open');
+}
+
+// ── TOAST ──
+function toast(msg){
+    const t = document.getElementById('toast');
+    t.innerText = msg;
+    t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),2000);
+}
+function enviarWhatsApp(id) {
+    const c = clientes.find(x => x.id === id);
+    if (!c) return;
+
+    const deuda = restante(c);
+
+    const mensaje = `📊 *Resumen de tu préstamo*
+
+👤 Cliente: ${c.nombre}
+
+💰 Total: ${fmt(c.totalDevolver)}
+✅ Pagado: ${fmt(c.totalPagado)}
+⏳ Restante: ${deuda > 0 ? fmt(deuda) : '🎉 ¡Saldado!'}
+
+Gracias por mantenerte al día 🙌`;
+
+    const url = `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
+
+    window.open(url, "_blank");
+}
+// ── INIT ──
+clientes = cargar();
+render();
+>>>>>>> b678614 (primera version)
