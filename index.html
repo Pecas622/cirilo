@@ -2,84 +2,41 @@
 <html lang="es">
 
 <head>
-<<<<<<< HEAD
     <meta charset="UTF-8">
-    <title>Control de Préstamos</title>
-    <link rel="stylesheet" href="styles.css">
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-=======
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PréstamoFácil</title>
+
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css" />
->>>>>>> b678614 (primera version)
+    <link rel="stylesheet" href="styles.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 
 <body>
 
-<<<<<<< HEAD
-<!-- LOGIN (simple y limpio) -->
+<!-- 🔐 LOGIN -->
 <div id="login">
     <h2>🔐 Acceso</h2>
     <input type="password" id="password" placeholder="Contraseña">
     <button id="btnLogin">Entrar</button>
 </div>
 
-<!-- APP -->
+<!-- 🚀 APP -->
 <div id="app" style="display:none">
 
-<header class="header">
-    <h1>💰 Libreta de Préstamos</h1>
-    <button id="btnLogout">Salir</button>
-</header>
-
-<section class="top-bar">
-    <input type="text" id="buscador" placeholder="Buscar cliente...">
-</section>
-
-<section class="stats" id="stats"></section>
-
-<section class="form-section">
-    <div class="form-grid">
-        <input type="text" id="nombre" placeholder="Nombre">
-        <input type="number" id="monto" placeholder="Monto">
-        <input type="number" id="interes" placeholder="Interés %">
-
-        <select id="plan">
-            <option>Diario</option>
-            <option>Semanal</option>
-            <option>Quincenal</option>
-            <option>Mensual</option>
-        </select>
-
-        <button id="btnAgregar">Agregar</button>
-=======
+    <!-- TOPBAR -->
     <div class="topbar">
         <div class="topbar-left">
-            <div class="logo-dot">
-                <svg viewBox="0 0 24 24" fill="white" width="16" height="16">
-                    <path
-                        d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z" />
-                </svg>
-            </div>
+            <div class="logo-dot">💰</div>
             <div>
                 <div class="topbar-title">PréstamoFácil</div>
                 <div class="topbar-sub">Control de préstamos</div>
             </div>
         </div>
-        <div class="badge-pro">PRO</div>
->>>>>>> b678614 (primera version)
+        <button id="btnLogout">Salir</button>
     </div>
-</section>
 
-<<<<<<< HEAD
-<section id="clientes" class="clientes-grid"></section>
-
-</div>
-
-<script type="module" src="app.js"></script>
-=======
+    <!-- STATS -->
     <div class="stats-row">
         <div class="stat-card">
             <div class="stat-val" id="stat-total">0</div>
@@ -95,83 +52,63 @@
         </div>
     </div>
 
+    <!-- CONTENIDO -->
     <div class="section">
-        <div class="section-title">Nuevo préstamo</div>
-        <div class="form-card">
-            <div class="field">
-                <label>Nombre del cliente</label>
-                <input type="text" id="inp-nombre" placeholder="Ej: María González" autocomplete="off" />
-            </div>
-            <div class="field-row">
-                <div class="field">
-                    <label>Monto ($)</label>
-                    <input type="number" id="inp-monto" placeholder="0" min="1" step="0.01" />
-                </div>
-                <div class="field">
-                    <label>Interés (%)</label>
-                    <input type="number" id="inp-interes" placeholder="0" min="0" step="0.1" />
-                </div>
-            </div>
-            <div class="field">
-                <label>Plan de pago</label>
-                <select id="inp-tipo">
-                    <option value="diario">Diario</option>
-                    <option value="semanal">Semanal</option>
-                    <option value="quincenal">Quincenal</option>
-                    <option value="mensual" selected>Mensual</option>
-                </select>
-            </div>
-            <div class="preview-pill" id="preview-total"></div>
-            <button class="btn-add" id="btn-agregar">Agregar cliente</button>
+
+       <!-- FORM -->
+<div class="section-title">Nuevo préstamo</div>
+
+<form id="form-cliente" class="form-card">
+
+    <div class="field">
+        <label>Nombre</label>
+        <input type="text" id="inp-nombre" placeholder="Ej: Juan Pérez">
+    </div>
+
+    <div class="field-row">
+        <div class="field">
+            <label>Monto</label>
+            <input type="number" id="inp-monto" placeholder="Ej: 50000">
         </div>
 
+        <div class="field">
+            <label>Interés %</label>
+            <input type="number" id="inp-interes" placeholder="Ej: 20">
+        </div>
+    </div>
+
+    <div class="field">
+        <label>Plan de pago</label>
+        <select id="inp-tipo">
+            <option value="Diario">Diario</option>
+            <option value="Semanal">Semanal</option>
+            <option value="Quincenal">Quincenal</option>
+            <option value="Mensual">Mensual</option>
+        </select>
+    </div>
+
+    <button type="submit" class="btn-add">
+        ➕ Agregar cliente
+    </button>
+
+</form>
+
+        <!-- BUSCADOR -->
         <div class="section-title">Clientes</div>
-        <div class="search-wrap">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
-                <circle cx="11" cy="11" r="8" />
-                <path d="m21 21-4.35-4.35" />
-            </svg>
-            <input type="search" class="search-inp" id="buscador" placeholder="Buscar cliente..." />
-        </div>
-        <div class="filter-row">
-            <button class="filter-btn active" data-f="todos">Todos</button>
-            <button class="filter-btn" data-f="pendiente">Pendientes</button>
-            <button class="filter-btn" data-f="saldado">Saldados</button>
-        </div>
+
+        <input type="text" id="buscador" placeholder="Buscar...">
+
+        <!-- LISTA -->
         <div id="lista-clientes"></div>
+
     </div>
 
-    <!-- Modal: Registrar pago -->
-    <div class="modal-overlay" id="modal-pago">
-        <div class="modal">
-            <h3 id="mpago-title">Registrar pago</h3>
-            <p id="mpago-sub"></p>
-            <input type="number" class="modal-inp" id="mpago-monto" placeholder="Monto a pagar" min="0.01"
-                step="0.01" />
-            <div class="modal-error" id="mpago-error"></div>
-            <div class="modal-btns">
-                <button class="btn-sm" id="mpago-cancel">Cancelar</button>
-                <button class="btn-sm primary" id="mpago-confirm">Confirmar pago</button>
-            </div>
-        </div>
-    </div>
+</div>
 
-    <!-- Modal: Eliminar cliente -->
-    <div class="modal-overlay" id="modal-del">
-        <div class="modal">
-            <h3>Eliminar cliente</h3>
-            <p id="mdel-sub"></p>
-            <div class="modal-btns">
-                <button class="btn-sm" id="mdel-cancel">Cancelar</button>
-                <button class="btn-sm danger" id="mdel-confirm">Sí, eliminar</button>
-            </div>
-        </div>
-    </div>
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
 
-    <div class="toast" id="toast"></div>
+<script type="module" src="app.js"></script>
 
-    <script src="app.js"></script>
->>>>>>> b678614 (primera version)
 </body>
-
 </html>

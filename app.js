@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { db } from "./firebase.js";
 import {
     collection,
@@ -9,17 +8,15 @@ import {
     deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-=======
-// ── Estado ──
->>>>>>> b678614 (primera version)
 let clientes = [];
 let clienteActual = null;
 
-<<<<<<< HEAD
-// LOGIN
-document.getElementById("btnLogin").addEventListener("click", login);
+// ── UTILS ──
+const fmt = n => '$' + Number(n).toLocaleString('es-AR');
+const ahora = () => new Date().toLocaleString('es-AR');
 
-function login() {
+// ── LOGIN ──
+document.getElementById("btnLogin").onclick = () => {
     const pass = document.getElementById("password").value;
 
     if (pass === "1234") {
@@ -29,15 +26,14 @@ function login() {
     } else {
         Swal.fire("Error", "Clave incorrecta", "error");
     }
-}
+};
 
-// LOGOUT
-document.getElementById("btnLogout").addEventListener("click", () => {
+document.getElementById("btnLogout").onclick = () => {
     document.getElementById("login").style.display = "block";
     document.getElementById("app").style.display = "none";
-});
+};
 
-// CREAR CLIENTE
+// ── CREAR CLIENTE ──
 function crearCliente(nombre, monto, interes, plan) {
     const total = monto + (monto * interes / 100);
 
@@ -45,15 +41,19 @@ function crearCliente(nombre, monto, interes, plan) {
         nombre,
         monto,
         interes,
-        total,
         plan,
+        total,
         pagado: 0,
-        restante: total,
-        pagos: []
+        pagos: [],
+        fecha: ahora()
     };
 }
 
-// FIREBASE
+function restante(c) {
+    return Math.max(0, c.total - c.pagado);
+}
+
+// ── FIREBASE ──
 async function guardarCliente(cliente) {
     await addDoc(collection(db, "clientes"), cliente);
 }
@@ -61,14 +61,24 @@ async function guardarCliente(cliente) {
 async function obtenerClientes() {
     const snapshot = await getDocs(collection(db, "clientes"));
 
-    clientes = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-    }));
+    clientes = snapshot.docs.map(doc => {
+        const data = doc.data();
 
-    renderizar();
+        return {
+            id: doc.id,
+            nombre: data.nombre || "Sin nombre",
+            monto: Number(data.monto) || 0,
+            interes: Number(data.interes) || 0,
+            total: Number(data.total) || 0,
+            pagado: Number(data.pagado) || 0,
+            pagos: data.pagos || [],
+            plan: data.plan || "Sin plan",
+            fecha: data.fecha || ""
+        };
+    });
+
+    render();
 }
-
 async function actualizar(cliente) {
     await updateDoc(doc(db, "clientes", cliente.id), cliente);
 }
@@ -80,16 +90,35 @@ async function eliminarCliente(id) {
 
 window.eliminarCliente = eliminarCliente;
 
-// AGREGAR CLIENTE
-document.getElementById("btnAgregar").addEventListener("click", async () => {
-    const nombre = document.getElementById("nombre").value;
-    const monto = parseFloat(document.getElementById("monto").value);
-    const interes = parseFloat(document.getElementById("interes").value);
-    const plan = document.getElementById("plan").value;
+// ── WHATSAPP 🔥 ──
+window.enviarWhatsApp = function (id) {
+    const c = clientes.find(x => x.id === id);
 
-    if (!nombre || !monto || !interes) {
-        Swal.fire("Error", "Completa los campos", "error");
-        return;
+    const mensaje = `📊 *Resumen de tu préstamo*
+
+👤 Cliente: ${c.nombre}
+
+💰 Total: ${fmt(c.total)}
+✅ Pagado: ${fmt(c.pagado)}
+⏳ Restante: ${restante(c) > 0 ? fmt(restante(c)) : '🎉 ¡Saldado!'}
+
+Gracias 🙌`;
+
+    const url = `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
+    window.open(url, '_blank');
+};
+
+// ── AGREGAR CLIENTE ──
+document.getElementById("form-cliente").addEventListener("submit", async e => {
+    e.preventDefault();
+
+    const nombre = document.getElementById("inp-nombre").value.trim();
+    const monto = parseFloat(document.getElementById("inp-monto").value);
+    const interes = parseFloat(document.getElementById("inp-interes").value);
+    const plan = document.getElementById("inp-tipo").value;
+
+    if (!nombre || monto <= 0) {
+        return Swal.fire("Error", "Datos inválidos", "error");
     }
 
     const nuevo = crearCliente(nombre, monto, interes, plan);
@@ -97,268 +126,164 @@ document.getElementById("btnAgregar").addEventListener("click", async () => {
     await guardarCliente(nuevo);
     obtenerClientes();
 
-    document.getElementById("nombre").value = "";
-    document.getElementById("monto").value = "";
-    document.getElementById("interes").value = "";
+    e.target.reset();
 });
 
-// PAGOS
-window.agregarPago = function (id) {
-    const cliente = clientes.find(c => c.id === id);
+// ── PAGOS ──
+window.abrirPago = function (id) {
+    clienteActual = clientes.find(c => c.id === id);
 
     Swal.fire({
-        title: "Registrar pago",
-        input: "number"
-    }).then(async res => {
-        if (res.isConfirmed) {
-            const monto = parseFloat(res.value);
+        title: `Pago de ${clienteActual.nombre}`,
+        input: "number",
+        confirmButtonText: "Registrar",
+        preConfirm: val => {
+            const monto = parseFloat(val);
 
-            cliente.pagado += monto;
-            cliente.restante = cliente.total - cliente.pagado;
+            if (!val || isNaN(monto) || monto <= 0) {
+                Swal.showValidationMessage("Monto inválido");
+                return false;
+            }
 
-            cliente.pagos.push({
-                monto,
-                fecha: new Date().toLocaleDateString()
-            });
+            if (monto > restante(clienteActual)) {
+                Swal.showValidationMessage("Supera la deuda");
+                return false;
+            }
 
-            await actualizar(cliente);
-            obtenerClientes();
+            return monto;
         }
+    }).then(async res => {
+        if (!res.isConfirmed) return;
+
+        const monto = res.value;
+
+        clienteActual.pagado += monto;
+
+        clienteActual.pagos.push({
+            fecha: ahora(),
+            monto
+        });
+
+        await actualizar(clienteActual);
+        obtenerClientes();
+
+        Swal.fire("OK", "Pago registrado", "success");
     });
 };
 
-// RENDER
-function renderizar(filtro = "") {
-    const cont = document.getElementById("clientes");
-    cont.innerHTML = "";
+// ── RENDER PRO 🔥 ──
+function renderCliente(c) {
+    const div = document.createElement("div");
+    div.className = "cliente-card";
 
-    clientes
-        .filter(c => c.nombre.toLowerCase().includes(filtro.toLowerCase()))
-        .forEach(c => {
-            const div = document.createElement("div");
-            div.className = "cliente";
+    const porcentaje = (c.pagado / c.total) * 100;
 
-            div.innerHTML = `
-        <h3>${c.nombre}</h3>
-        <p>Total: $${c.total}</p>
-        <p class="pagado">Pagado: $${c.pagado}</p>
-        <p class="restante">Restante: $${c.restante}</p>
+    const estado =
+        restante(c) <= 0 ? "ok" :
+        restante(c) < c.total * 0.3 ? "casi" : "pend";
 
-        <button class="btn-pago" onclick="agregarPago('${c.id}')">Pago</button>
-        <button class="btn-eliminar" onclick="eliminarCliente('${c.id}')">Eliminar</button>
-
-        <div class="historial">
-          ${c.pagos.map(p => `<div>${p.fecha} - $${p.monto}</div>`).join("")}
-        </div>
-      `;
-
-            cont.appendChild(div);
-        });
-}
-
-// BUSCADOR
-document.getElementById("buscador").addEventListener("input", e => {
-    renderizar(e.target.value);
-});
-=======
-// ── Utils ──
-const fmt = n => '$' + Number(n).toLocaleString('es-AR');
-const ahora = () => new Date().toLocaleString('es-AR');
-const uid = () => 'c_' + Date.now();
-
-// ── Storage ──
-const guardar = () => localStorage.setItem('pf_clientes', JSON.stringify(clientes));
-const cargar = () => JSON.parse(localStorage.getItem('pf_clientes') || '[]');
-
-// ── Lógica ──
-const calcularTotal = (m,i) => m + (m*i/100);
-
-function crearCliente(nombre,monto,interes,tipo){
-    return {
-        id: uid(),
-        nombre,
-        monto,
-        interes,
-        tipoPago: tipo,
-        totalDevolver: calcularTotal(monto,interes),
-        totalPagado: 0,
-        historial: [],
-        fecha: ahora()
-    }
-}
-
-function restante(c){
-    return c.totalDevolver - c.totalPagado;
-}
-
-// ── Render ──
-function renderCliente(c){
-    const div = document.createElement('div');
-    div.className = 'cliente-card';
+    const estadoTexto =
+        estado === "ok" ? "Saldado" :
+        estado === "casi" ? "Casi listo" : "Pendiente";
 
     div.innerHTML = `
-        <div class="cliente-nombre">${c.nombre}</div>
-        <div class="cliente-sub">
-            <span class="tag-plan">${c.tipoPago}</span>
-            <span class="tag-fecha">${c.fecha}</span>
+        <div class="card-head">
+            <div class="avatar-name">
+                <div class="avatar">${c.nombre.charAt(0)}</div>
+                <div>
+                    <div class="cname">${c.nombre}</div>
+                    <div class="csub">${c.plan} · ${c.fecha}</div>
+                </div>
+            </div>
+            <div class="cbadge ${estado}">${estadoTexto}</div>
         </div>
 
-        <div class="card-datos">
-            <div class="dato">Prestado: ${fmt(c.monto)}</div>
-            <div class="dato">Total: ${fmt(c.totalDevolver)}</div>
-            <div class="dato">Pagado: <span class="verde">${fmt(c.totalPagado)}</span></div>
-            <div class="dato">Restante: <span class="rojo">${fmt(restante(c))}</span></div>
+        <div class="prog-bar">
+            <div class="prog-fill" style="width:${porcentaje}%"></div>
         </div>
 
-        <div class="card-acciones">
-            <button class="btn-pago" onclick="abrirPago('${c.id}')">Pagar</button>
-            <button class="btn-hist" onclick="toggleHist('${c.id}')">Ver pagos</button>
-            <button class="btn-del" onclick="abrirEliminar('${c.id}')">Eliminar</button>
+        <div class="prog-meta">
+            <span>Progreso</span>
+            <span>${Math.round(porcentaje)}%</span>
+        </div>
+
+        <div class="datos-grid">
+            <div class="dato-mini">
+                <div class="dato-mini-lbl">Total</div>
+                <div class="dato-mini-val">${fmt(c.total)}</div>
+            </div>
+
+            <div class="dato-mini">
+                <div class="dato-mini-lbl">Pagado</div>
+                <div class="dato-mini-val verde">${fmt(c.pagado)}</div>
+            </div>
+
+            <div class="dato-mini">
+                <div class="dato-mini-lbl">Restante</div>
+                <div class="dato-mini-val rojo">${fmt(restante(c))}</div>
+            </div>
+
+            <div class="dato-mini">
+                <div class="dato-mini-lbl">Interés</div>
+                <div class="dato-mini-val dorado">${c.interes}%</div>
+            </div>
+        </div>
+
+        <div class="restante-row">
+            <span class="restante-lbl">Deuda</span>
+            <span class="restante-val ${restante(c) <= 0 ? 'verde' : 'rojo'}">
+                ${restante(c) <= 0 ? '✔️ Pagado' : fmt(restante(c))}
+            </span>
+        </div>
+
+        <div class="acciones">
+            <button class="btn-sm primary" onclick="abrirPago('${c.id}')">💳 Pagar</button>
+            <button class="btn-sm" onclick="toggleHist('${c.id}')">📋 Ver</button>
+            <button class="btn-sm" onclick="enviarWhatsApp('${c.id}')">📲</button>
+            <button class="btn-sm danger" onclick="eliminarCliente('${c.id}')">🗑</button>
         </div>
 
         <div class="historial-wrap" id="hist-${c.id}">
-            ${renderHistorial(c)}
+            <div class="hist-titulo">Historial</div>
+            ${
+                c.pagos.length
+                ? c.pagos.map(p => `
+                    <div class="hist-item">
+                        <span class="hist-fecha">${p.fecha}</span>
+                        <span class="hist-monto">${fmt(p.monto)}</span>
+                    </div>
+                `).join("")
+                : `<div class="hist-empty">Sin pagos</div>`
+            }
         </div>
     `;
 
     return div;
 }
 
-function renderHistorial(c){
-    if(!c.historial.length) return `<p class="hist-empty">Sin pagos</p>`;
+// ── RENDER GENERAL ──
+function render(filtro = "") {
+    const cont = document.getElementById("lista-clientes");
+    cont.innerHTML = "";
 
-    return c.historial.map(p => `
-        <div class="hist-item">
-            <span>${p.fecha}</span>
-            <span class="hist-monto">${fmt(p.monto)}</span>
-        </div>
-    `).join('');
-}
+    const filtrados = clientes.filter(c =>
+        c.nombre.toLowerCase().includes(filtro.toLowerCase())
+    );
 
-function render(){
-    const cont = document.getElementById('lista-clientes');
-    cont.innerHTML = '';
-    clientes.forEach(c => cont.appendChild(renderCliente(c)));
-
-    document.getElementById('stat-total').textContent = clientes.length;
-    document.getElementById('stat-cobrado').textContent = fmt(clientes.reduce((s,c)=>s+c.totalPagado,0));
-    document.getElementById('stat-pendiente').textContent = fmt(clientes.reduce((s,c)=>s+restante(c),0));
-}
-
-// ── FORM ──
-document.getElementById('btn-agregar').onclick = () => {
-
-    const nombre = inpNombre.value.trim();
-    const monto = parseFloat(inpMonto.value);
-    const interes = parseFloat(inpInteres.value);
-    const tipo = inpTipo.value;
-
-    if(!nombre || monto<=0) return toast('Datos inválidos');
-
-    const c = crearCliente(nombre,monto,interes,tipo);
-    clientes.push(c);
-    guardar();
-    render();
-
-    inpNombre.value='';
-    inpMonto.value='';
-    inpInteres.value='';
-
-    toast('Cliente agregado');
-}
-
-// ── INPUTS ──
-const inpNombre = document.getElementById('inp-nombre');
-const inpMonto = document.getElementById('inp-monto');
-const inpInteres = document.getElementById('inp-interes');
-const inpTipo = document.getElementById('inp-tipo');
-
-// ── BUSCADOR ──
-document.getElementById('buscador').oninput = e => {
-    const val = e.target.value.toLowerCase();
-    const filtrados = clientes.filter(c => c.nombre.toLowerCase().includes(val));
-
-    const cont = document.getElementById('lista-clientes');
-    cont.innerHTML = '';
     filtrados.forEach(c => cont.appendChild(renderCliente(c)));
+
+    document.getElementById("stat-total").textContent = clientes.length;
+    document.getElementById("stat-cobrado").textContent = fmt(clientes.reduce((s, c) => s + c.pagado, 0));
+    document.getElementById("stat-pendiente").textContent = fmt(clientes.reduce((s, c) => s + restante(c), 0));
 }
-
-// ── PAGOS ──
-function abrirPago(id){
-    clienteActual = clientes.find(c=>c.id===id);
-    document.getElementById('modal-pago').classList.add('active');
-    document.getElementById('mpago-sub').innerText = clienteActual.nombre;
-}
-
-document.getElementById('mpago-cancel').onclick = cerrarPago;
-
-function cerrarPago(){
-    document.getElementById('modal-pago').classList.remove('active');
-}
-
-document.getElementById('mpago-confirm').onclick = () => {
-    const monto = parseFloat(document.getElementById('mpago-monto').value);
-
-    if(!monto || monto<=0) return;
-
-    clienteActual.totalPagado += monto;
-    clienteActual.historial.push({fecha: ahora(), monto});
-
-    guardar();
-    render();
-    cerrarPago();
-}
-
-// ── ELIMINAR ──
-function abrirEliminar(id){
-    clienteActual = id;
-    document.getElementById('modal-del').classList.add('active');
-}
-
-document.getElementById('mdel-cancel').onclick = ()=> {
-    document.getElementById('modal-del').classList.remove('active');
-}
-
-document.getElementById('mdel-confirm').onclick = ()=> {
-    clientes = clientes.filter(c=>c.id!==clienteActual);
-    guardar();
-    render();
-    document.getElementById('modal-del').classList.remove('active');
-}
-
-// ── HISTORIAL ──
-function toggleHist(id){
-    document.getElementById('hist-'+id).classList.toggle('open');
-}
-
-// ── TOAST ──
-function toast(msg){
-    const t = document.getElementById('toast');
-    t.innerText = msg;
-    t.classList.add('show');
-    setTimeout(()=>t.classList.remove('show'),2000);
-}
-function enviarWhatsApp(id) {
-    const c = clientes.find(x => x.id === id);
-    if (!c) return;
-
-    const deuda = restante(c);
-
-    const mensaje = `📊 *Resumen de tu préstamo*
-
-👤 Cliente: ${c.nombre}
-
-💰 Total: ${fmt(c.totalDevolver)}
-✅ Pagado: ${fmt(c.totalPagado)}
-⏳ Restante: ${deuda > 0 ? fmt(deuda) : '🎉 ¡Saldado!'}
-
-Gracias por mantenerte al día 🙌`;
-
-    const url = `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
-
-    window.open(url, "_blank");
-}
-// ── INIT ──
-clientes = cargar();
-render();
->>>>>>> b678614 (primera version)
+// ── TOGGLE HISTORIAL 🔥 ──
+window.toggleHist = function(id){
+    const el = document.getElementById("hist-" + id);
+    if (el) {
+        el.classList.toggle("open");
+    }
+};
+// ── BUSCADOR ──
+document.getElementById("buscador").addEventListener("input", e => {
+    render(e.target.value);
+});
