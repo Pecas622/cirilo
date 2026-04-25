@@ -15,24 +15,6 @@ let clienteActual = null;
 const fmt = n => '$' + Number(n).toLocaleString('es-AR');
 const ahora = () => new Date().toLocaleString('es-AR');
 
-// ── LOGIN ──
-document.getElementById("btnLogin").onclick = () => {
-    const pass = document.getElementById("password").value;
-
-    if (pass === "1234") {
-        document.getElementById("login").style.display = "none";
-        document.getElementById("app").style.display = "block";
-        obtenerClientes();
-    } else {
-        Swal.fire("Error", "Clave incorrecta", "error");
-    }
-};
-
-document.getElementById("btnLogout").onclick = () => {
-    document.getElementById("login").style.display = "block";
-    document.getElementById("app").style.display = "none";
-};
-
 // ── CREAR CLIENTE ──
 function crearCliente(nombre, monto, interes, plan) {
     const total = monto + (monto * interes / 100);
@@ -61,11 +43,11 @@ async function guardarCliente(cliente) {
 async function obtenerClientes() {
     const snapshot = await getDocs(collection(db, "clientes"));
 
-    clientes = snapshot.docs.map(doc => {
-        const data = doc.data();
+    clientes = snapshot.docs.map(docu => {
+        const data = docu.data();
 
         return {
-            id: doc.id,
+            id: docu.id,
             nombre: data.nombre || "Sin nombre",
             monto: Number(data.monto) || 0,
             interes: Number(data.interes) || 0,
@@ -79,6 +61,7 @@ async function obtenerClientes() {
 
     render();
 }
+
 async function actualizar(cliente) {
     await updateDoc(doc(db, "clientes", cliente.id), cliente);
 }
@@ -90,7 +73,7 @@ async function eliminarCliente(id) {
 
 window.eliminarCliente = eliminarCliente;
 
-// ── WHATSAPP 🔥 ──
+// ── WHATSAPP ──
 window.enviarWhatsApp = function (id) {
     const c = clientes.find(x => x.id === id);
 
@@ -171,12 +154,38 @@ window.abrirPago = function (id) {
     });
 };
 
-// ── RENDER PRO 🔥 ──
+// ── ELIMINAR PAGO ──
+window.eliminarPago = async function (clienteId, indexPago) {
+    const cliente = clientes.find(c => c.id === clienteId);
+    if (!cliente) return;
+
+    const pago = cliente.pagos[indexPago];
+
+    const confirm = await Swal.fire({
+        title: "Eliminar pago",
+        text: `¿Eliminar pago de ${fmt(pago.monto)}?`,
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Sí, eliminar"
+    });
+
+    if (!confirm.isConfirmed) return;
+
+    cliente.pagado -= pago.monto;
+    cliente.pagos.splice(indexPago, 1);
+
+    await actualizar(cliente);
+    obtenerClientes();
+
+    Swal.fire("OK", "Pago eliminado", "success");
+};
+
+// ── RENDER CLIENTE (TU DISEÑO ORIGINAL) ──
 function renderCliente(c) {
     const div = document.createElement("div");
     div.className = "cliente-card";
 
-    const porcentaje = (c.pagado / c.total) * 100;
+    const porcentaje = c.total > 0 ? (c.pagado / c.total) * 100 : 0;
 
     const estado =
         restante(c) <= 0 ? "ok" :
@@ -237,8 +246,8 @@ function renderCliente(c) {
         </div>
 
         <div class="acciones">
-            <button class="btn-sm primary" onclick="abrirPago('${c.id}')">💳 Pagar</button>
-            <button class="btn-sm" onclick="toggleHist('${c.id}')">📋 Ver</button>
+            <button class="btn-sm primary" onclick="abrirPago('${c.id}')">💳</button>
+            <button class="btn-sm" onclick="toggleHist('${c.id}')">📋</button>
             <button class="btn-sm" onclick="enviarWhatsApp('${c.id}')">📲</button>
             <button class="btn-sm danger" onclick="eliminarCliente('${c.id}')">🗑</button>
         </div>
@@ -247,10 +256,13 @@ function renderCliente(c) {
             <div class="hist-titulo">Historial</div>
             ${
                 c.pagos.length
-                ? c.pagos.map(p => `
+                ? c.pagos.map((p, i) => `
                     <div class="hist-item">
                         <span class="hist-fecha">${p.fecha}</span>
-                        <span class="hist-monto">${fmt(p.monto)}</span>
+                        <div class="hist-derecha">
+                            <span class="hist-monto">${fmt(p.monto)}</span>
+                            <button class="hist-del" onclick="eliminarPago('${c.id}', ${i})">✕</button>
+                        </div>
                     </div>
                 `).join("")
                 : `<div class="hist-empty">Sin pagos</div>`
@@ -276,14 +288,19 @@ function render(filtro = "") {
     document.getElementById("stat-cobrado").textContent = fmt(clientes.reduce((s, c) => s + c.pagado, 0));
     document.getElementById("stat-pendiente").textContent = fmt(clientes.reduce((s, c) => s + restante(c), 0));
 }
-// ── TOGGLE HISTORIAL 🔥 ──
+
+// ── TOGGLE HISTORIAL ──
 window.toggleHist = function(id){
     const el = document.getElementById("hist-" + id);
-    if (el) {
-        el.classList.toggle("open");
-    }
+    if (el) el.classList.toggle("open");
 };
+
 // ── BUSCADOR ──
 document.getElementById("buscador").addEventListener("input", e => {
     render(e.target.value);
+});
+
+// ── INIT ──
+document.addEventListener("DOMContentLoaded", () => {
+    obtenerClientes();
 });

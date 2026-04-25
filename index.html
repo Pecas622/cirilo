@@ -14,15 +14,8 @@
 
 <body>
 
-<!-- 🔐 LOGIN -->
-<div id="login">
-    <h2>🔐 Acceso</h2>
-    <input type="password" id="password" placeholder="Contraseña">
-    <button id="btnLogin">Entrar</button>
-</div>
-
 <!-- 🚀 APP -->
-<div id="app" style="display:none">
+<div id="app"> <!-- 🔥 SACAMOS display:none -->
 
     <!-- TOPBAR -->
     <div class="topbar">
@@ -33,7 +26,9 @@
                 <div class="topbar-sub">Control de préstamos</div>
             </div>
         </div>
-        <button id="btnLogout">Salir</button>
+
+        <!-- ❌ BOTÓN ELIMINADO -->
+        <!-- <button id="btnLogout">Salir</button> -->
     </div>
 
     <!-- STATS -->
@@ -55,43 +50,43 @@
     <!-- CONTENIDO -->
     <div class="section">
 
-       <!-- FORM -->
-<div class="section-title">Nuevo préstamo</div>
+        <!-- FORM -->
+        <div class="section-title">Nuevo préstamo</div>
 
-<form id="form-cliente" class="form-card">
+        <form id="form-cliente" class="form-card">
 
-    <div class="field">
-        <label>Nombre</label>
-        <input type="text" id="inp-nombre" placeholder="Ej: Juan Pérez">
-    </div>
+            <div class="field">
+                <label>Nombre</label>
+                <input type="text" id="inp-nombre" placeholder="Ej: Juan Pérez">
+            </div>
 
-    <div class="field-row">
-        <div class="field">
-            <label>Monto</label>
-            <input type="number" id="inp-monto" placeholder="Ej: 50000">
-        </div>
+            <div class="field-row">
+                <div class="field">
+                    <label>Monto</label>
+                    <input type="number" id="inp-monto" placeholder="Ej: 50000">
+                </div>
 
-        <div class="field">
-            <label>Interés %</label>
-            <input type="number" id="inp-interes" placeholder="Ej: 20">
-        </div>
-    </div>
+                <div class="field">
+                    <label>Interés %</label>
+                    <input type="number" id="inp-interes" placeholder="Ej: 20">
+                </div>
+            </div>
 
-    <div class="field">
-        <label>Plan de pago</label>
-        <select id="inp-tipo">
-            <option value="Diario">Diario</option>
-            <option value="Semanal">Semanal</option>
-            <option value="Quincenal">Quincenal</option>
-            <option value="Mensual">Mensual</option>
-        </select>
-    </div>
+            <div class="field">
+                <label>Plan de pago</label>
+                <select id="inp-tipo">
+                    <option value="Diario">Diario</option>
+                    <option value="Semanal">Semanal</option>
+                    <option value="Quincenal">Quincenal</option>
+                    <option value="Mensual">Mensual</option>
+                </select>
+            </div>
 
-    <button type="submit" class="btn-add">
-        ➕ Agregar cliente
-    </button>
+            <button type="submit" class="btn-add">
+                ➕ Agregar cliente
+            </button>
 
-</form>
+        </form>
 
         <!-- BUSCADOR -->
         <div class="section-title">Clientes</div>
