@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1433">
+<meta name="theme-color" content="#f6f8f7">
 <title>PréstamoFácil</title>
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Préstamos">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
@@ -18,9 +18,9 @@
 /* VOICE: herramienta de cobranza, directa, números grandes
    IDEA: la libreta del prestamista: qué cobrar hoy primero, después la cartera
    PICTURE: tarjeta "Para cobrar hoy" + lista de cobros, barras de cobrado por mes
-   COLOUR and TYPE: navy #0b1433, amarillo #f7e463, rojo #e8452c, turquesa #4fc1c6; Red Hat
+   COLOUR and TYPE: fondo claro #f6f8f7, verde dinero #0f8a5f, rojo vencido #d64535; Red Hat
    LAYOUT: una columna en celular con barra de pestañas abajo; dos columnas desde 900px */
-:root{color-scheme:dark;--bg:#0b1433;--card:#121d45;--deep:#0e173a;--line:#25336b;--ink:#eef1ff;--mut:#9aa6d6;--acc:#f7e463;--ok:#4fc1c6;--bad:#e8452c;--blue:#3b4fd8}
+:root{color-scheme:light;--bg:#f6f8f7;--card:#fff;--deep:#edf2ef;--line:#dde5e1;--ink:#13201b;--mut:#5c6b64;--acc:#0f8a5f;--acc2:#0a6b49;--soft:#e7f6ef;--warn:#b7791f;--ok:#0f8a5f;--bad:#d64535;--blue:#0f8a5f}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -29,32 +29,32 @@ h1,h2,h3,.big{font-family:"Red Hat Display",system-ui,sans-serif}
 .wrap{max-width:1040px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) max(4vw,14px) calc(96px + env(safe-area-inset-bottom))}
 button,input,select{font:inherit;font-size:16px;color:inherit}
 button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 16px;cursor:pointer;font-weight:700}
-button.pri{background:var(--acc);color:#0b1433;border-color:var(--acc)}
-button.ok{background:var(--ok);color:#0b1433;border-color:var(--ok)}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
 button.bad{background:transparent;color:var(--bad);border-color:var(--bad)}
 button.ghost{background:transparent}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-input,select{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--deep);padding:0 12px}
+input,select{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:0 12px}
 label{display:block;font-size:14px;color:var(--mut);font-weight:500}
 label input,label select{margin-top:4px;color:var(--ink)}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
 h1{font-size:clamp(28px,6vw,40px);line-height:1.05;margin:0}
 .sub{color:var(--mut);margin:2px 0 0;font-size:15px}
 h2{font-size:20px;margin:0 0 10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px #13201b0d}
 /* panel */
 .dash{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 .dash>.card{margin:0}
-.hero{background:var(--acc);color:#0b1433;border:0}
+.hero{background:var(--acc);color:#fff;border:0;box-shadow:0 10px 30px #0f8a5f40}
 .hero .lbl{font-weight:700;font-size:15px}
 .hero .big{font-size:clamp(40px,11vw,60px);font-weight:800;line-height:1;margin:6px 0;white-space:nowrap}
-.hero .sub{color:#0b1433;opacity:.75}
-.hero button{background:#0b1433;color:var(--acc);border:0;margin-top:12px}
+.hero .sub{color:#fff;opacity:.85}
+.hero button{background:#fff;color:var(--acc);border:0;margin-top:12px}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
 .kpi b{display:block;font-family:"Red Hat Display";font-size:clamp(20px,5.5vw,26px);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi span{font-size:13px;color:var(--mut)}
-.kpi.g b{color:var(--ok)}.kpi.r b{color:var(--bad)}.kpi.y b{color:var(--acc)}
+.kpi.g b{color:var(--ok)}.kpi.r b{color:var(--bad)}.kpi.y b{color:var(--warn)}
 .due{list-style:none;margin:0;padding:0}
 .due li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .due li:last-child{border-bottom:0}
@@ -69,7 +69,7 @@ h2{font-size:20px;margin:0 0 10px}
 .br .t{height:22px;background:var(--deep);border-radius:6px;overflow:hidden}
 .br .t i{display:block;height:100%;background:var(--ok);border-radius:6px}
 .br .v{white-space:nowrap;font-weight:700;min-width:84px;text-align:right}
-.br.cur .t i{background:var(--acc)}
+.br.cur .t i{background:var(--acc2)}
 .stack{display:flex;height:16px;border-radius:99px;overflow:hidden;background:var(--deep);margin:8px 0 10px}
 .stack i{display:block;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mut)}
@@ -81,7 +81,7 @@ h2{font-size:20px;margin:0 0 10px}
 .tools{display:flex;gap:10px;align-items:center;margin-bottom:10px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
 .chips button{flex:none;min-height:40px;border-radius:99px}
-.chips button[aria-pressed=true]{background:var(--blue);border-color:var(--blue)}
+.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .list{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 .cl{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;scroll-margin-top:12px}
 .cl.late{border-color:var(--bad)}
@@ -89,7 +89,7 @@ h2{font-size:20px;margin:0 0 10px}
 .ch{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .ch h3{margin:0;font-size:19px;line-height:1.2;overflow-wrap:anywhere}
 .tag{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap;flex:none}
-.tag.late{background:var(--bad);color:#fff}.tag.done{background:var(--ok);color:#0b1433}.tag.on{background:var(--line)}
+.tag.late{background:var(--bad);color:#fff}.tag.done{background:var(--ok);color:#fff}.tag.on{background:var(--soft);color:var(--acc2)}
 .meta{color:var(--mut);font-size:14px;margin:6px 0 10px}
 .bar{height:10px;background:var(--deep);border-radius:99px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .4s}
@@ -109,19 +109,19 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--mut);font-size:14px;m
 .preview b{color:var(--acc);white-space:nowrap}
 .submit{width:100%;margin-top:12px;min-height:52px;font-size:17px}
 /* nav */
-nav{position:fixed;left:0;right:0;bottom:0;z-index:7;background:#0b1433f2;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:6px max(4vw,10px) calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:6px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:7;background:#fffffff2;box-shadow:0 -4px 20px #13201b14;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:6px max(4vw,10px) calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:6px}
 nav a{flex:1;max-width:180px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px;color:var(--mut);text-decoration:none;font-size:13px;font-weight:700;min-height:52px}
 nav a svg{width:24px;height:24px}
-nav a[aria-current=page]{color:var(--acc);background:var(--card)}
+nav a[aria-current=page]{color:var(--acc);background:var(--soft)}
 nav a .badge{position:absolute;margin-left:22px;background:var(--bad);color:#fff;font-size:11px;border-radius:99px;padding:0 6px;line-height:17px}
 nav a span.ic{position:relative;display:flex}
 /* modal + toast */
-#modal{position:fixed;inset:0;background:#000a;display:none;place-items:end center;z-index:8;padding:16px}
+#modal{position:fixed;inset:0;background:#13201b80;display:none;place-items:end center;z-index:8;padding:16px}
 #modal.on{display:grid}
 #modal .box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;width:min(440px,100%);margin-bottom:env(safe-area-inset-bottom)}
 #modal .row{display:flex;gap:10px;margin-top:14px}#modal .row button{flex:1}
-#toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);background:var(--acc);color:#0b1433;padding:8px 8px 8px 16px;border-radius:14px;font-weight:700;display:none;z-index:10;gap:12px;align-items:center;box-shadow:0 8px 24px #0008}
-#toast button{flex:none;white-space:nowrap;min-height:38px;background:#0b1433;color:var(--acc);border:0}
+#toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);background:var(--ink);color:#fff;padding:8px 8px 8px 16px;border-radius:14px;font-weight:700;display:none;z-index:10;gap:12px;align-items:center;box-shadow:0 8px 24px #0008}
+#toast button{flex:none;white-space:nowrap;min-height:38px;background:var(--acc);color:#fff;border:0}
 #toast button[hidden]+span{padding-right:8px}
 .loading{color:var(--mut);text-align:center;padding:40px 0}
 @media(min-width:620px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.form{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -336,7 +336,7 @@ Gracias por tu pago.`;
 function ofrecerRecibo(l,idx){
   const tel=waNum(l.tel),p=l.pagos[idx];
   modal(`<form><h2>Cobrado ${money(p.monto)}</h2><p class="sub">${esc(l.nombre)}${tel?'':' no tiene WhatsApp cargado: vas a elegir el contacto en WhatsApp.'}</p>
-    <div class="row" style="flex-direction:column"><a class="wa" style="margin:0;background:var(--ok);color:#0b1433;min-height:52px" href="${esc(waLink(l.tel,reciboTexto(l,idx)))}" target="_blank" rel="noopener" data-x>Enviar comprobante por WhatsApp</a>
+    <div class="row" style="flex-direction:column"><a class="wa" style="margin:0;background:var(--ok);color:#fff;min-height:52px" href="${esc(waLink(l.tel,reciboTexto(l,idx)))}" target="_blank" rel="noopener" data-x>Enviar comprobante por WhatsApp</a>
     <button type="button" data-x>Listo</button><button type="button" class="ghost" id="mUndo" style="color:var(--mut);border:0">Deshacer cobro</button></div></form>`,()=>{});
   document.querySelectorAll('#mbox [data-x]').forEach(x=>x.addEventListener('click',close));
   $('#mUndo').onclick=()=>{const i=l.pagos.indexOf(p);if(i>-1)l.pagos.splice(i,1);put(l);render();close();toast('Cobro deshecho')};
