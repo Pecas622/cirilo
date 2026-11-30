@@ -1,5 +1,5 @@
 // Guarda la app para que abra rápido y sin señal. Los datos siempre vienen de Supabase.
-const CACHE = 'prestamos-v4';
+const CACHE = 'prestamos-v5';
 const SHELL = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', e => {
