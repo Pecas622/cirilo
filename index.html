@@ -132,6 +132,21 @@ nav a span.ic{position:relative;display:flex}
 }
 @media(max-width:380px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.acts{grid-template-columns:minmax(0,1fr) auto}.acts .ok{grid-column:1/-1}}
 @media(max-width:520px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.link{background:none;border:0;padding:0;min-height:0;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:4px}
+.ch h3 .link{font-weight:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+.due .link.n{display:block;max-width:100%;text-decoration:none}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--acc);font-weight:700;text-decoration:none;margin-bottom:6px}
+.fbtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:14px}
+.fbtns button,.fbtns a{white-space:nowrap;padding:0 8px}
+.hint{margin:0;font-size:14px;color:var(--acc2);background:var(--soft);padding:10px 12px;border-radius:12px}
+.hint .link{color:var(--acc2);text-decoration:underline;font-weight:700}
+.mora{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fdecea;color:var(--bad);border-radius:12px;padding:6px 6px 6px 12px;margin:0 0 10px;font-size:14px}
+.mora .x{min-height:34px;padding:0 10px;background:#fff;border-color:#f3c4bf;color:var(--bad);font-size:13px}
+.cl.done{background:#fbfcfb}
+.opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+a.x.recibo{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:10px;color:var(--ok);text-decoration:none;font-size:13px;font-weight:700}
+#modal .box{max-height:calc(100dvh - 32px);overflow:auto}
+#modal .form{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -199,21 +214,42 @@ nav a span.ic{position:relative;display:flex}
     <div class="list" id="list"></div>
   </section>
 
+  <!-- FICHA DE CLIENTE -->
+  <section id="v-ficha" hidden>
+    <a class="back" href="#clientes">← Clientes</a>
+    <div class="card">
+      <div class="ch"><h2 id="fNom" style="margin:0;font-size:26px;line-height:1.15"></h2><button id="fEdit">Editar</button></div>
+      <p class="sub" id="fTel"></p>
+      <div class="kpis" id="fStats" style="margin-top:14px"></div>
+      <div class="fbtns">
+        <button class="pri" id="fNuevo">Nuevo préstamo</button>
+        <a class="wa" id="fWa" target="_blank" rel="noopener" style="margin:0">WhatsApp</a>
+      </div>
+    </div>
+    <h2 style="margin:18px 0 10px">Préstamos</h2>
+    <div class="list" id="fList"></div>
+  </section>
+
   <!-- NUEVO -->
   <section id="v-nuevo" hidden>
     <form class="card" id="fNew">
-      <h2>Nuevo préstamo</h2>
+      <h2 id="nTitle">Nuevo préstamo</h2>
+      <input type="hidden" id="nCli">
       <div class="form">
-        <label class="full">Nombre<input id="nNom" required autocomplete="off" placeholder="Ej: Juan Pérez"></label>
+        <label class="full">Nombre<input id="nNom" required autocomplete="off" list="dlCli" placeholder="Ej: Juan Pérez"></label>
+        <p class="hint full" id="nHint" hidden></p>
         <label class="full">WhatsApp del cliente<input id="nTel" type="tel" inputmode="tel" placeholder="11 2345 6789"></label>
         <label>Monto prestado<input id="nMon" type="number" min="1" step="any" required inputmode="decimal" placeholder="50000"></label>
         <label>Interés %<input id="nInt" type="number" min="0" step="any" value="20" inputmode="decimal"></label>
         <label>Cuotas<input id="nCuo" type="number" min="1" step="1" value="10" inputmode="numeric"></label>
         <label>Plan de pago<select id="nPlan"><option value="d">Diario</option><option value="s" selected>Semanal</option><option value="q">Quincenal</option><option value="m">Mensual</option></select></label>
         <label class="full">Primera cuota<input id="nIni" type="date" required></label>
+        <label>Recargo por día de atraso<input id="nMora" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
+        <label>Tipo de recargo<select id="nMoraT"><option value="pct">% de la cuota</option><option value="fijo">$ fijo</option></select></label>
       </div>
+      <datalist id="dlCli"></datalist>
       <div class="preview" id="prev">Completá monto y cuotas para ver el cálculo.</div>
-      <button class="pri submit" type="submit">Agregar cliente</button>
+      <button class="pri submit" type="submit" id="nSubmit">Agregar préstamo</button>
     </form>
   </section>
 </div>
@@ -232,21 +268,25 @@ nav a span.ic{position:relative;display:flex}
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'$'+Math.round(n).toLocaleString('es-AR');
+const r2=n=>Math.round(n*100)/100;
 const PLAN={d:['Diario',1],s:['Semanal',7],q:['Quincenal',15],m:['Mensual',0]};
 const pad2=n=>String(n).padStart(2,'0');
 const iso=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const tomorrow=()=>{const d=today();d.setDate(d.getDate()+1);return d};
 const parse=s=>{const [y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,d)};
 const fmt=d=>d.toLocaleDateString('es-AR',{day:'numeric',month:'short'});
 const fmtDay=d=>d.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'short'});
 const dueDate=(l,i)=>{const d=parse(l.inicio);if(l.plan==='m')d.setMonth(d.getMonth()+i);else d.setDate(d.getDate()+i*(PLAN[l.plan]||PLAN.s)[1]);return d};
+const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 /* Sin PIN de entrada: la app usa este PIN fijo con la base.
    Para volver a pedir PIN, reemplazar este valor por lo que escriba el usuario. */
 const PIN='1234';
 const SB='https://nyzvizjtxavfuausvvea.supabase.co',KEY='sb_publishable_SRRpT55gdw-rVhmOCen8CQ_bMYwk8uW';
 
-let loans=[],filter='act',undo=null,tt,view='panel';
+let loans=[],filter='act',tt,undo=null,view='panel',fichaId=null;
+const cid=l=>l.cliente_id||l.id;
 
 /* ---------- Supabase ---------- */
 async function rpc(fn,body){
@@ -254,31 +294,54 @@ async function rpc(fn,body){
   if(!r.ok)throw new Error('http '+r.status);
   const j=await r.json();if(!j.ok)throw new Error(j.error||'error');return j;
 }
-const norm=l=>({...l,monto:+l.monto,interes:+l.interes,cuotas:+l.cuotas,pagos:(l.pagos||[]).map(p=>({...p,monto:+p.monto}))});
+const norm=l=>({...l,cliente_id:l.cliente_id||l.id,monto:+l.monto,interes:+l.interes,cuotas:+l.cuotas,
+  mora:+(l.mora||0),mora_tipo:l.mora_tipo==='fijo'?'fijo':'pct',mora_perdon:+(l.mora_perdon||0),
+  pagos:(l.pagos||[]).map(p=>({...p,monto:+p.monto||0,mora:+p.mora||0}))});
 async function load(){
   try{const r=await rpc('cirilo_listar',{});loans=(r.data||[]).map(norm);$('#loading').hidden=true;render()}
   catch(e){$('#loading').hidden=false;$('#loading').textContent='No se pudo conectar. Revisá internet y tocá Actualizar.'}
 }
 async function put(l){try{await rpc('cirilo_guardar',{p:l})}catch(e){toast('No se pudo guardar, revisá la conexión')}}
+async function putMany(ls){try{await rpc('cirilo_guardar_varios',{ps:ls})}catch(e){toast('No se pudo guardar, revisá la conexión')}}
 async function del(id){try{await rpc('cirilo_borrar',{p_id:id})}catch(e){toast('No se pudo borrar, revisá la conexión')}}
 $('#bSync').onclick=async()=>{$('#bSync').textContent='…';await load();$('#bSync').textContent='Actualizar'};
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!$('#modal').classList.contains('on'))load()});
 
 /* ---------- cálculos ---------- */
-function calc(l){
+function calc(l,hoy){
+  const t=hoy||today();
   const total=l.monto*(1+l.interes/100),cuota=total/l.cuotas;
   const pagado=l.pagos.reduce((a,p)=>a+p.monto,0);
-  const resta=Math.max(0,total-pagado);
+  const moraPagada=l.pagos.reduce((a,p)=>a+(p.mora||0),0);
+  const capResta=Math.max(0,total-pagado);
   const pagas=Math.min(l.cuotas,Math.floor((pagado+0.01)/cuota));
-  const done=resta<0.5;
-  const t=today();let venc=0;
-  if(!done)for(let i=pagas;i<l.cuotas;i++){if(dueDate(l,i)<t)venc++;else break}
-  const vencMonto=done?0:Math.max(0,Math.min(resta,cuota*(pagas+venc)-pagado));
-  const prox=done?null:dueDate(l,pagas);
-  return{total,cuota,pagado,resta,pagas,done,venc,vencMonto,prox};
+  /* fecha en que quedó pagada cada cuota (los pagos cubren las cuotas en orden) */
+  const ord=l.pagos.filter(p=>p.monto>0).slice().sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
+  const paidAt=[];let cum=0,k=0;
+  for(const p of ord){cum+=p.monto;while(k<l.cuotas&&cum+0.01>=cuota*(k+1)){paidAt[k]=parse(p.fecha);k++}}
+  /* recargo: por cada cuota, días entre el vencimiento y el pago (o hoy si sigue impaga) */
+  const rate=l.mora>0?(l.mora_tipo==='fijo'?l.mora:cuota*l.mora/100):0;
+  let moraGen=0,aTiempo=0,tarde=0;
+  for(let i=0;i<l.cuotas;i++){
+    const d=dueDate(l,i);
+    if(!paidAt[i]&&d>=t)break;
+    const dias=Math.max(0,Math.round(((paidAt[i]||t)-d)/864e5));
+    if(paidAt[i]){if(dias>0)tarde++;else aTiempo++}else tarde++;
+    moraGen+=dias*rate;
+  }
+  const moraPend=Math.max(0,moraGen-moraPagada-l.mora_perdon);
+  const resta=capResta+moraPend;
+  const done=capResta<0.5&&moraPend<0.5;
+  let venc=0;
+  if(capResta>=0.5)for(let i=pagas;i<l.cuotas;i++){if(dueDate(l,i)<t)venc++;else break}
+  const vencMonto=capResta<0.5?0:Math.max(0,Math.min(capResta,cuota*(pagas+venc)-pagado));
+  const prox=capResta<0.5?null:dueDate(l,pagas);
+  const sig=cuota*(pagas+1)-pagado;
+  const proxCuota=capResta<0.5?0:Math.min(capResta,sig>0.5?sig:cuota);
+  return{total,cuota,pagado,moraPagada,moraGen,moraPend,capResta,resta,pagas,done,venc,vencMonto,prox,proxCuota,rate,aTiempo,tarde};
 }
 function pendientes(l,c,hasta){
-  const out=[];if(c.done)return out;
+  const out=[];if(c.capResta<0.5)return out;
   for(let i=c.pagas;i<l.cuotas;i++){
     const d=dueDate(l,i);if(d>hasta)break;
     const m=Math.min(c.cuota,c.cuota*(i+1)-c.pagado);
@@ -286,25 +349,39 @@ function pendientes(l,c,hasta){
   }
   return out;
 }
+function clientes(){
+  const m=new Map();
+  for(const l of loans){const k=cid(l);if(!m.has(k))m.set(k,{id:k,nombre:l.nombre,tel:l.tel,loans:[]});m.get(k).loans.push(l)}
+  for(const c of m.values()){c.loans.sort((a,b)=>String(b.inicio).localeCompare(String(a.inicio)));c.nombre=c.loans[0].nombre;c.tel=c.loans.find(x=>x.tel)?.tel||''}
+  return m;
+}
+const moraTxt=l=>l.mora>0?(l.mora_tipo==='fijo'?`${money(l.mora)} por día de atraso`:`${l.mora}% de la cuota por día de atraso`):'';
 
 /* ---------- vistas ---------- */
+const VIEWS=['panel','clientes','nuevo','ficha'];
 function setView(v){
-  if(!['panel','clientes','nuevo'].includes(v))v='panel';
-  view=v;
-  for(const s of ['panel','clientes','nuevo'])$('#v-'+s).hidden=s!==v||!$('#loading').hidden;
-  document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v)||a.dataset.v===v&&a.setAttribute('aria-current','page'));
-  document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  window.scrollTo(0,0);
+  v=v||'panel';
+  if(v.startsWith('ficha-')){fichaId=decodeURIComponent(v.slice(6));v='ficha'}
+  if(v==='ficha'&&!loans.some(l=>cid(l)===fichaId)&&$('#loading').hidden)v='clientes';
+  if(!VIEWS.includes(v))v='panel';
+  const changed=v!==view;view=v;
+  for(const s of VIEWS)$('#v-'+s).hidden=s!==v||!$('#loading').hidden;
+  const navV=v==='ficha'?'clientes':v;
+  document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.v===navV)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(v==='ficha')renderFicha();
+  if(changed)window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',()=>setView(location.hash.slice(1)));
 function go(v){if(location.hash==='#'+v)setView(v);else location.hash=v}
+const abrirFicha=id=>{fichaId=id;go('ficha-'+encodeURIComponent(id))};
 
 /* ---------- modal + toast ---------- */
 function modal(html,onOk){
+  $('#toast').style.display='none';clearTimeout(tt);
   $('#mbox').innerHTML=html;$('#modal').classList.add('on');
   const f=$('#mbox form');
   f.onsubmit=e=>{e.preventDefault();if(onOk(f)!==false)close()};
-  $('#mbox [data-x]').onclick=close;
+  document.querySelectorAll('#mbox [data-x]').forEach(x=>x.addEventListener('click',close));
 }
 const close=()=>$('#modal').classList.remove('on');
 $('#modal').onclick=e=>{if(e.target.id==='modal')close()};
@@ -314,97 +391,222 @@ function toast(msg,u){
 }
 $('#tundo').onclick=()=>{if(undo)undo();undo=null;$('#toast').style.display='none'};
 
-/* ---------- cobros ---------- */
+/* ---------- WhatsApp ---------- */
 const waNum=tel=>{const d=String(tel||'').replace(/\D/g,'').replace(/^0/,'');if(!d)return '';if(d.startsWith('54'))return d;let n=d;if(n.length===11&&n.startsWith('9'))n=n.slice(1);if(n.length===12)n=n.replace(/^(\d{2,4})15/,'$1');return '549'+n};
-const waLink=(tel,txt)=>`https://wa.me/${waNum(tel)}?text=${encodeURIComponent(txt)}`;
+const waLink=(tel,txt)=>`https://wa.me/${waNum(tel)}${txt?'?text='+encodeURIComponent(txt):''}`;
 function reciboTexto(l,idx){
   const p=l.pagos[idx];
-  const prev={...l,pagos:l.pagos.slice(0,idx+1)},c=calc(prev);
+  const c=calc({...l,pagos:l.pagos.slice(0,idx+1)},parse(p.fecha));
+  const tot=p.monto+(p.mora||0);
   return `🧾 *Presta+ · Comprobante de pago*
 N° ${p.nro||idx+1}
 
 Cliente: ${l.nombre}
 Fecha: ${parse(p.fecha).toLocaleDateString('es-AR')}
-Monto pagado: *${money(p.monto)}*
+Monto pagado: *${money(tot)}*${p.mora>0?`\n  · Cuotas: ${money(p.monto)}\n  · Recargo por atraso: ${money(p.mora)}`:''}
 
 Cuotas pagadas: ${c.pagas} de ${l.cuotas}
-Total pagado: ${money(c.pagado)}
+Total pagado: ${money(c.pagado+c.moraPagada)}
 Saldo restante: ${c.done?'¡Préstamo saldado! 🎉':money(c.resta)}${c.done?'':c.venc?`\nAtrasado: ${c.venc} cuota${c.venc>1?'s':''} · ${money(c.vencMonto)}`:c.prox?`\nPróxima cuota: ${fmt(c.prox)} · ${money(c.cuota)}`:''}
 
 Gracias por tu pago.`;
 }
+function recordatorio(l,c){
+  const deuda=c.venc?`tenés ${c.venc} cuota${c.venc>1?'s':''} vencida${c.venc>1?'s':''} por ${money(c.vencMonto)}${c.moraPend>0.5?` más ${money(c.moraPend)} de recargo por atraso`:''}`
+    :c.moraPend>0.5?`te queda pendiente ${money(c.moraPend)} de recargo por atraso`
+    :`te recuerdo la cuota de ${money(c.cuota)}${c.prox?' que vence el '+fmt(c.prox):''}`;
+  return `Hola ${l.nombre}, ${deuda}. Pagado hasta hoy: ${money(c.pagado+c.moraPagada)}. Saldo: ${money(c.resta)}. Gracias.`;
+}
+
+/* ---------- cobros ---------- */
 function ofrecerRecibo(l,idx){
   const tel=waNum(l.tel),p=l.pagos[idx];
-  modal(`<form><h2>Cobrado ${money(p.monto)}</h2><p class="sub">${esc(l.nombre)}${tel?'':' no tiene WhatsApp cargado: vas a elegir el contacto en WhatsApp.'}</p>
+  modal(`<form><h2>Cobrado ${money(p.monto+(p.mora||0))}</h2><p class="sub">${esc(l.nombre)}${p.mora>0?` · incluye ${money(p.mora)} de recargo`:''}${tel?'':'. No tiene WhatsApp cargado: vas a elegir el contacto en WhatsApp.'}</p>
     <div class="row" style="flex-direction:column"><a class="wa" style="margin:0;background:var(--ok);color:#fff;min-height:52px" href="${esc(waLink(l.tel,reciboTexto(l,idx)))}" target="_blank" rel="noopener" data-x>Enviar comprobante por WhatsApp</a>
     <button type="button" data-x>Listo</button><button type="button" class="ghost" id="mUndo" style="color:var(--mut);border:0">Deshacer cobro</button></div></form>`,()=>{});
-  document.querySelectorAll('#mbox [data-x]').forEach(x=>x.addEventListener('click',close));
   $('#mUndo').onclick=()=>{const i=l.pagos.indexOf(p);if(i>-1)l.pagos.splice(i,1);put(l);render();close();toast('Cobro deshecho')};
 }
 function pay(l,m){
   const c=calc(l);m=Math.min(m,c.resta);if(!(m>0))return;
-  l.pagos.push({fecha:iso(new Date()),monto:Math.round(m*100)/100,nro:`${l.id.slice(-4).toUpperCase()}-${l.pagos.length+1}`});put(l);render();
-  ofrecerRecibo(l,l.pagos.length-1);
+  const moraPart=Math.min(c.moraPend,m),capPart=m-moraPart;
+  l.pagos.push({fecha:iso(new Date()),monto:r2(capPart),mora:r2(moraPart),nro:`${l.id.slice(-4).toUpperCase()}-${l.pagos.length+1}`});
+  put(l);render();ofrecerRecibo(l,l.pagos.length-1);
 }
-function payNext(l){const c=calc(l);const prox=c.cuota*(c.pagas+1)-c.pagado;pay(l,prox>0.5?prox:c.cuota)}
+const payNext=l=>{const c=calc(l);pay(l,c.proxCuota+c.moraPend)};
 
-/* ---------- alta ---------- */
-const nIni=$('#nIni');{const d=today();d.setDate(d.getDate()+1);nIni.value=iso(d)}
+/* ---------- alta / renovación ---------- */
+const nIni=$('#nIni');
+let moraDef={v:0,t:'pct'};try{moraDef=JSON.parse(localStorage.getItem('moraDef'))||moraDef}catch(e){}
+function resetForm(){
+  $('#fNew').reset();$('#nCli').value='';$('#nCli').dataset.manual='';nIni.value=iso(tomorrow());
+  $('#nMora').value=moraDef.v;$('#nMoraT').value=moraDef.t;
+  $('#nTitle').textContent='Nuevo préstamo';$('#nSubmit').textContent='Agregar préstamo';$('#nHint').hidden=true;preview();
+}
+function hintCli(){
+  const id=$('#nCli').value,c=id&&clientes().get(id);
+  $('#nHint').hidden=!c;
+  if(c)$('#nHint').innerHTML=`Se suma a la ficha de <b>${esc(c.nombre)}</b> (${c.loans.length} préstamo${c.loans.length>1?'s':''} antes). <button type="button" class="link" id="nNoCli">Es otra persona</button>`;
+  const b=$('#nNoCli');if(b)b.onclick=()=>{$('#nCli').value='';$('#nCli').dataset.manual='1';hintCli()};
+}
+$('#nNom').addEventListener('input',()=>{
+  const v=$('#nNom').value.trim().toLowerCase();
+  if($('#nCli').dataset.manual==='1'){hintCli();return}
+  const c=[...clientes().values()].find(x=>x.nombre.trim().toLowerCase()===v);
+  $('#nCli').value=c?c.id:'';
+  if(c&&!$('#nTel').value)$('#nTel').value=c.tel||'';
+  hintCli();
+});
+function prefill(cliId,renovar){
+  resetForm();
+  const c=clientes().get(cliId);if(!c)return;
+  const u=c.loans[0];
+  $('#nCli').value=c.id;$('#nCli').dataset.manual='';$('#nNom').value=c.nombre;$('#nTel').value=c.tel||'';
+  $('#nMon').value=u.monto;$('#nInt').value=u.interes;$('#nCuo').value=u.cuotas;$('#nPlan').value=u.plan;
+  $('#nMora').value=u.mora;$('#nMoraT').value=u.mora_tipo;
+  $('#nTitle').textContent=renovar?`Renovar préstamo de ${c.nombre}`:`Nuevo préstamo para ${c.nombre}`;
+  $('#nSubmit').textContent=renovar?'Renovar préstamo':'Agregar préstamo';
+  hintCli();preview();go('nuevo');
+}
 function preview(){
   const m=+$('#nMon').value,i=+$('#nInt').value||0,n=+$('#nCuo').value;
   if(!m||!n){$('#prev').textContent='Completá monto y cuotas para ver el cálculo.';return}
   const tot=m*(1+i/100),l={inicio:nIni.value||iso(new Date()),plan:$('#nPlan').value,cuotas:n};
   const nombrePlan={d:'diarias',s:'semanales',q:'quincenales',m:'mensuales'}[l.plan];
-  $('#prev').innerHTML=`Devuelve <b>${money(tot)}</b> en ${n} cuotas ${nombrePlan} de <b>${money(tot/n)}</b>. Ganancia <b>${money(tot-m)}</b>. Última cuota el ${esc(fmt(dueDate(l,n-1)))}.`;
+  const mv=+$('#nMora').value||0,mt=$('#nMoraT').value;
+  const porDia=mt==='fijo'?mv:tot/n*mv/100;
+  $('#prev').innerHTML=`Devuelve <b>${money(tot)}</b> en ${n} cuotas ${nombrePlan} de <b>${money(tot/n)}</b>. Ganancia <b>${money(tot-m)}</b>. Última cuota el ${esc(fmt(dueDate(l,n-1)))}.`+
+    (mv>0?` Recargo de <b>${money(porDia)}</b> por cada día que una cuota esté atrasada.`:' Sin recargo por atraso.');
 }
 $('#fNew').addEventListener('input',preview);
 $('#fNew').onsubmit=e=>{
   e.preventDefault();
-  const l={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+  const id=newId('p');
+  const l={id,cliente_id:$('#nCli').value||id,
     nombre:$('#nNom').value.trim(),tel:$('#nTel').value.trim(),monto:+$('#nMon').value,interes:+$('#nInt').value||0,
-    cuotas:Math.max(1,parseInt($('#nCuo').value)||1),plan:$('#nPlan').value,inicio:nIni.value,pagos:[]};
+    cuotas:Math.max(1,parseInt($('#nCuo').value)||1),plan:$('#nPlan').value,inicio:nIni.value,pagos:[],
+    mora:Math.max(0,+$('#nMora').value||0),mora_tipo:$('#nMoraT').value,mora_perdon:0};
   if(!l.nombre||!l.monto)return;
+  moraDef={v:l.mora,t:l.mora_tipo};try{localStorage.setItem('moraDef',JSON.stringify(moraDef))}catch(e){}
+  /* si el cliente ya existía y cambió nombre o teléfono, se actualiza en todos sus préstamos */
+  const otros=loans.filter(x=>cid(x)===l.cliente_id&&(x.nombre!==l.nombre||(l.tel&&x.tel!==l.tel)));
+  for(const x of otros){x.nombre=l.nombre;if(l.tel)x.tel=l.tel}
+  if(otros.length)putMany(otros);
   loans.unshift(l);put(l);
-  $('#nNom').value='';$('#nTel').value='';$('#nMon').value='';preview();
-  filter='act';render();toast('Cliente agregado');go('clientes');
+  const existia=l.cliente_id!==l.id;
+  resetForm();filter='act';render();toast(existia?'Préstamo agregado a la ficha':'Préstamo agregado');
+  existia?abrirFicha(l.cliente_id):go('clientes');
 };
+
+/* ---------- edición ---------- */
+const PLAN_OPTS=v=>Object.entries(PLAN).map(([k,[n]])=>`<option value="${k}" ${k===v?'selected':''}>${n}</option>`).join('');
+function editarPrestamo(l){
+  const c=calc(l);
+  modal(`<form class="mform"><h2>Editar préstamo</h2>
+    ${l.pagos.length?`<p class="sub">Tiene ${l.pagos.length} pago${l.pagos.length>1?'s':''} registrado${l.pagos.length>1?'s':''}: se mantienen y las cuotas se recalculan.</p>`:''}
+    <div class="form">
+      <label class="full">Nombre<input name="nombre" required value="${esc(l.nombre)}"></label>
+      <label class="full">WhatsApp<input name="tel" type="tel" inputmode="tel" value="${esc(l.tel)}"></label>
+      <label>Monto prestado<input name="monto" type="number" min="1" step="any" required inputmode="decimal" value="${esc(l.monto)}"></label>
+      <label>Interés %<input name="interes" type="number" min="0" step="any" inputmode="decimal" value="${esc(l.interes)}"></label>
+      <label>Cuotas<input name="cuotas" type="number" min="1" step="1" inputmode="numeric" value="${esc(l.cuotas)}"></label>
+      <label>Plan<select name="plan">${PLAN_OPTS(l.plan)}</select></label>
+      <label class="full">Primera cuota<input name="inicio" type="date" required value="${esc(String(l.inicio).slice(0,10))}"></label>
+      <label>Recargo por día<input name="mora" type="number" min="0" step="any" inputmode="decimal" value="${esc(l.mora)}"></label>
+      <label>Tipo<select name="mora_tipo"><option value="pct" ${l.mora_tipo!=='fijo'?'selected':''}>% de la cuota</option><option value="fijo" ${l.mora_tipo==='fijo'?'selected':''}>$ fijo</option></select></label>
+    </div>
+    <p class="sub" style="font-size:13px">Si cambiás nombre o WhatsApp, se actualiza en todos los préstamos de este cliente.</p>
+    <div class="row"><button class="pri">Guardar</button><button type="button" data-x>Cancelar</button></div></form>`,f=>{
+    const g=n=>f.elements[n].value;
+    const antes=JSON.parse(JSON.stringify(l));
+    const nombre=g('nombre').trim();if(!nombre||!(+g('monto')>0)||!g('inicio'))return false;
+    Object.assign(l,{nombre,tel:g('tel').trim(),monto:+g('monto'),interes:+g('interes')||0,cuotas:Math.max(1,parseInt(g('cuotas'))||1),
+      plan:g('plan'),inicio:g('inicio'),mora:Math.max(0,+g('mora')||0),mora_tipo:g('mora_tipo')==='fijo'?'fijo':'pct'});
+    const otros=loans.filter(x=>x!==l&&cid(x)===cid(l)&&(x.nombre!==l.nombre||x.tel!==l.tel));
+    const prevOtros=otros.map(x=>({x,n:x.nombre,t:x.tel}));
+    for(const x of otros){x.nombre=l.nombre;x.tel=l.tel}
+    putMany([l,...otros]);render();
+    toast('Préstamo actualizado',()=>{Object.assign(l,antes);for(const o of prevOtros){o.x.nombre=o.n;o.x.tel=o.t}putMany([l,...otros]);render()});
+  });
+}
+function editarCliente(id){
+  const c=clientes().get(id);if(!c)return;
+  modal(`<form><h2>Editar cliente</h2><div class="form">
+    <label class="full">Nombre<input name="nombre" required value="${esc(c.nombre)}"></label>
+    <label class="full">WhatsApp<input name="tel" type="tel" inputmode="tel" value="${esc(c.tel)}"></label></div>
+    <div class="row"><button class="pri">Guardar</button><button type="button" data-x>Cancelar</button></div></form>`,f=>{
+    const nombre=f.elements.nombre.value.trim(),tel=f.elements.tel.value.trim();if(!nombre)return false;
+    for(const l of c.loans){l.nombre=nombre;l.tel=tel}
+    putMany(c.loans);render();toast('Cliente actualizado');
+  });
+}
+function perdonar(l){
+  const c=calc(l);
+  modal(`<form><h2>¿Perdonar el recargo?</h2><p class="sub">${esc(l.nombre)} tiene ${money(c.moraPend)} de recargo por atraso. Se descuenta del saldo. Si sigue atrasado, el recargo vuelve a sumar desde hoy.</p>
+    <div class="row"><button class="pri">Perdonar ${money(c.moraPend)}</button><button type="button" data-x>Cancelar</button></div></form>`,()=>{
+    const antes=l.mora_perdon;l.mora_perdon=r2(antes+c.moraPend);put(l);render();
+    toast('Recargo perdonado',()=>{l.mora_perdon=antes;put(l);render()});
+  });
+}
+function eliminar(l){
+  modal(`<form><h2>¿Eliminar este préstamo?</h2><p class="sub">${esc(l.nombre)} · ${money(l.monto)}. Se borra el préstamo y todos sus pagos.</p><div class="row"><button class="bad">Eliminar</button><button type="button" data-x>Cancelar</button></div></form>`,()=>{
+    const i=loans.indexOf(l);loans.splice(i,1);del(l.id);render();
+    toast('Préstamo eliminado',()=>{loans.splice(i,0,l);put(l);render()});
+  });
+}
+
+/* ---------- tarjeta de préstamo ---------- */
+function tarjeta(l,c,t,enFicha){
+  const tag=c.done?'<span class="tag done">Pagado</span>':c.venc?`<span class="tag late">${c.venc} vencida${c.venc>1?'s':''}</span>`:c.capResta<0.5?'<span class="tag late">Debe recargo</span>':'<span class="tag on">Al día</span>';
+  const titulo=enFicha?`Préstamo del ${esc(fmt(parse(l.inicio)))}`:esc(l.nombre);
+  return `<article class="cl ${c.venc||(!c.done&&c.capResta<0.5)?'late':''} ${c.done?'done':''}" data-id="${esc(l.id)}">
+    <div class="ch"><h3>${enFicha?titulo:`<button class="link" data-a="ficha">${titulo}</button>`}</h3>${tag}</div>
+    <div class="meta">${money(l.monto)} al ${esc(l.interes)}% · ${(PLAN[l.plan]||PLAN.s)[0]} · ${c.pagas}/${esc(l.cuotas)} cuotas${c.prox?' · próxima '+esc(fmt(c.prox)):''}</div>
+    <div class="bar"><i style="width:${Math.min(100,c.pagado/c.total*100).toFixed(1)}%"></i></div>
+    <div class="nums"><div>Cuota<b>${money(c.cuota)}</b></div><div>Total<b>${money(c.total)}</b></div><div>Cobrado<b>${money(c.pagado+c.moraPagada)}</b></div><div>Resta<b>${money(c.resta)}</b></div></div>
+    ${c.moraPend>0.5?`<div class="mora"><span>Recargo por atraso <b>${money(c.moraPend)}</b></span><button class="x" data-a="perdon">Perdonar</button></div>`:''}
+    ${c.done?`<button class="pri" data-a="renovar" style="width:100%;margin-top:4px">Renovar préstamo</button>`
+      :`<div class="acts"><button class="ok" data-a="cuota">Cobrar ${c.capResta<0.5?'recargo':'cuota'} · ${money(c.proxCuota+c.moraPend)}</button><input type="number" min="1" step="any" placeholder="Otro monto" aria-label="Otro monto" inputmode="decimal"><button data-a="parcial">Registrar</button></div>
+      <a class="wa" href="${esc(waLink(l.tel,recordatorio(l,c)))}" target="_blank" rel="noopener">Recordar por WhatsApp</a>`}
+    <details><summary>Pagos (${l.pagos.length}), cronograma y opciones</summary>
+      <ul class="hist">${l.pagos.length?l.pagos.map((p,i)=>`<li><span>${esc(fmt(parse(p.fecha)))}${p.mora>0?` <small style="color:var(--bad)">+${money(p.mora)} recargo</small>`:''}</span><span style="display:flex;align-items:center;gap:6px">${money(p.monto+(p.mora||0))} <a class="x recibo" href="${esc(waLink(l.tel,reciboTexto(l,i)))}" target="_blank" rel="noopener">Recibo</a><button class="x" data-a="unpay" data-i="${i}" aria-label="Borrar pago">✕</button></span></li>`).join(''):'<li>Sin pagos todavía</li>'}</ul>
+      <ul class="hist">${Array.from({length:l.cuotas},(_,i)=>{const d=dueDate(l,i);const st=i<c.pagas?'pagada':(d<t?'vencida':'pendiente');return `<li><span>Cuota ${i+1} · ${esc(fmt(d))}</span><span style="color:${st==='pagada'?'var(--ok)':st==='vencida'?'var(--bad)':'var(--mut)'}">${st}</span></li>`}).join('')}</ul>
+      ${l.mora>0?`<p class="sub" style="font-size:13px;margin-top:8px">Recargo: ${esc(moraTxt(l))}.</p>`:''}
+      <div class="opts"><button data-a="edit">Editar préstamo</button><button class="bad" data-a="del">Eliminar</button></div>
+    </details></article>`;
+}
 
 /* ---------- render ---------- */
 function render(){
   const t=today();
   $('#today').textContent=t.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
-  const rows=loans.map(l=>({l,c:calc(l)}));
+  const rows=loans.map(l=>({l,c:calc(l,t)}));
   renderPanel(rows,t);renderList(rows,t);
   const nv=rows.filter(r=>r.c.venc).length;
   $('#navBadge').hidden=!nv;$('#navBadge').textContent=nv;
-  setView(view);
+  $('#dlCli').innerHTML=[...clientes().values()].map(c=>`<option value="${esc(c.nombre)}"></option>`).join('');
+  setView(view==='ficha'&&fichaId?'ficha-'+fichaId:view);
 }
 
 function renderPanel(rows,t){
   const act=rows.filter(r=>!r.c.done);
-  const hoyItems=act.flatMap(r=>pendientes(r.l,r.c,t)).sort((a,b)=>a.d-b.d);
-  const hoyTotal=hoyItems.reduce((a,x)=>a+x.m,0);
-  const hoyCli=new Set(hoyItems.map(x=>x.l.id)).size;
+  /* hoy + atrasados: una fila por préstamo, con recargo incluido */
+  const hl=act.map(r=>{const it=pendientes(r.l,r.c,t);const m=it.reduce((a,x)=>a+x.m,0)+r.c.moraPend;return{l:r.l,c:r.c,n:it.length,d:it[0]?.d||t,m}}).filter(o=>o.m>0.5).sort((a,b)=>a.d-b.d);
+  const hoyTotal=hl.reduce((a,o)=>a+o.m,0),nCuotas=hl.reduce((a,o)=>a+o.n,0);
   $('#dHoy').textContent=money(hoyTotal);
-  $('#dHoySub').textContent=hoyCli?`${hoyCli} cliente${hoyCli>1?'s':''} · ${hoyItems.length} cuota${hoyItems.length>1?'s':''}`:'Nada pendiente para hoy';
+  $('#dHoySub').textContent=hl.length?`${hl.length} cliente${hl.length>1?'s':''} · ${nCuotas} cuota${nCuotas!==1?'s':''}`:'Nada pendiente para hoy';
 
   $('#kCalle').textContent=money(act.reduce((a,r)=>a+r.c.resta,0));
-  $('#kCob').textContent=money(rows.reduce((a,r)=>a+r.c.pagado,0));
-  $('#kGan').textContent=money(rows.reduce((a,r)=>a+r.c.pagado*r.l.interes/(100+r.l.interes),0));
-  $('#kVen').textContent=money(rows.reduce((a,r)=>a+r.c.vencMonto,0));
+  $('#kCob').textContent=money(rows.reduce((a,r)=>a+r.c.pagado+r.c.moraPagada,0));
+  $('#kGan').textContent=money(rows.reduce((a,r)=>a+r.c.pagado*r.l.interes/(100+r.l.interes)+r.c.moraPagada,0));
+  $('#kVen').textContent=money(rows.reduce((a,r)=>a+r.c.vencMonto+r.c.moraPend,0));
 
-  /* hoy + atrasados: una fila por cliente */
-  const byCli=new Map();
-  for(const x of hoyItems){const k=x.l.id;const o=byCli.get(k)||{l:x.l,m:0,n:0,d:x.d};o.m+=x.m;o.n++;byCli.set(k,o)}
-  const hl=[...byCli.values()];
   $('#dList').innerHTML=hl.length?hl.map(o=>{
-    const late=o.d<t;
-    const dias=Math.round((t-o.d)/864e5);
-    return `<li><div><div class="n">${esc(o.l.nombre)}</div><div class="d ${late?'late':''}">${late?`${o.n} cuota${o.n>1?'s':''} · atrasado ${dias} día${dias>1?'s':''}`:'vence hoy'}</div></div>
+    const late=o.d<t,dias=Math.round((t-o.d)/864e5);
+    const det=o.n?(late?`${o.n} cuota${o.n>1?'s':''} · atrasado ${dias} día${dias>1?'s':''}`:'vence hoy'):'recargo pendiente';
+    return `<li><div><button class="link n" data-ficha="${esc(cid(o.l))}">${esc(o.l.nombre)}</button><div class="d ${late||!o.n?'late':''}">${det}${o.n&&o.c.moraPend>0.5?` · +${money(o.c.moraPend)} recargo`:''}</div></div>
       <div class="m">${money(o.m)}</div><button class="ok" data-pay="${esc(o.l.id)}">Cobrar</button></li>`}).join('')
     :'<li class="empty" style="display:block">Sin cobros pendientes para hoy.</li>';
 
-  /* próximos 7 días */
   const lim=new Date(t);lim.setDate(lim.getDate()+7);
   const week=act.flatMap(r=>pendientes(r.l,r.c,lim)).filter(x=>x.d>t).sort((a,b)=>a.d-b.d);
   const days=new Map();for(const x of week){const k=iso(x.d);(days.get(k)||days.set(k,[]).get(k)).push(x)}
@@ -414,15 +616,13 @@ function renderPanel(rows,t){
     return `<li style="grid-template-columns:minmax(0,1fr) auto"><div><div class="n" style="text-transform:capitalize">${esc(fmtDay(parse(k)))}</div><div class="d" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(names.join(', '))}</div></div><div class="m">${money(xs.reduce((a,x)=>a+x.m,0))}</div></li>`}).join('')+'</ul>'
     :'<p class="empty">No hay cuotas en los próximos 7 días.</p>';
 
-  /* cobrado por mes, últimos 6 */
   const meses=[];const n=new Date(t.getFullYear(),t.getMonth(),1);
   for(let i=5;i>=0;i--){const d=new Date(n.getFullYear(),n.getMonth()-i,1);meses.push({k:`${d.getFullYear()}-${pad2(d.getMonth()+1)}`,lbl:d.toLocaleDateString('es-AR',{month:'short'}).replace('.',''),v:0})}
-  for(const r of rows)for(const p of r.l.pagos){const m=meses.find(x=>x.k===String(p.fecha).slice(0,7));if(m)m.v+=p.monto}
+  for(const r of rows)for(const p of r.l.pagos){const m=meses.find(x=>x.k===String(p.fecha).slice(0,7));if(m)m.v+=p.monto+(p.mora||0)}
   const mx=Math.max(1,...meses.map(m=>m.v));
   $('#dMes').innerHTML=meses.map((m,i)=>`<div class="br ${i===5?'cur':''}"><span>${esc(m.lbl)}</span><div class="t"><i style="width:${(m.v/mx*100).toFixed(1)}%"></i></div><span class="v">${money(m.v)}</span></div>`).join('');
 
-  /* cartera */
-  const nLate=act.filter(r=>r.c.venc).length,nOk=act.length-nLate,nDone=rows.length-act.length,tot=Math.max(1,rows.length);
+  const nLate=act.filter(r=>r.c.venc||r.c.capResta<0.5).length,nOk=act.length-nLate,nDone=rows.length-act.length,tot=Math.max(1,rows.length);
   const seg=[[nOk,'var(--ok)','Al día'],[nLate,'var(--bad)','Con atraso'],[nDone,'var(--line)','Terminados']];
   $('#dStack').innerHTML=seg.map(([v,c])=>v?`<i style="width:${v/tot*100}%;background:${c}"></i>`:'').join('');
   $('#dLeg').innerHTML=seg.map(([v,c,l])=>`<span><s style="background:${c}"></s>${l} ${v}</span>`).join('');
@@ -435,45 +635,58 @@ function renderPanel(rows,t){
 function renderList(rows,t){
   [...$('#tabs').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===filter));
   const q=$('#q').value.trim().toLowerCase();
-  const vis=rows.filter(r=>(filter==='all'||(filter==='act'&&!r.c.done)||(filter==='done'&&r.c.done)||(filter==='late'&&r.c.venc))&&r.l.nombre.toLowerCase().includes(q))
+  const late=r=>r.c.venc||(!r.c.done&&r.c.capResta<0.5);
+  const vis=rows.filter(r=>(filter==='all'||(filter==='act'&&!r.c.done)||(filter==='done'&&r.c.done)||(filter==='late'&&late(r)))&&r.l.nombre.toLowerCase().includes(q))
     .sort((a,b)=>(b.c.venc-a.c.venc)||((a.c.prox?.getTime()||9e15)-(b.c.prox?.getTime()||9e15)));
-  if(!vis.length){$('#list').innerHTML=`<div class="empty">${loans.length?'No hay clientes con este filtro.':'Todavía no hay préstamos. Tocá Nuevo para cargar el primero.'}</div>`;return}
-  $('#list').innerHTML=vis.map(({l,c})=>{
-    const tag=c.done?'<span class="tag done">Pagado</span>':c.venc?`<span class="tag late">${c.venc} vencida${c.venc>1?'s':''}</span>`:'<span class="tag on">Al día</span>';
-    const rec=`Hola ${l.nombre}, ${c.venc?`tenés ${c.venc} cuota${c.venc>1?'s':''} vencida${c.venc>1?'s':''} por ${money(c.vencMonto)}`:`te recuerdo la cuota de ${money(c.cuota)}${c.prox?' que vence el '+fmt(c.prox):''}`}. Pagado hasta hoy: ${money(c.pagado)}. Saldo: ${money(c.resta)}. Gracias.`;
-    return `<article class="cl ${c.venc?'late':''}" id="c-${esc(l.id)}" data-id="${esc(l.id)}">
-      <div class="ch"><h3>${esc(l.nombre)}</h3>${tag}</div>
-      <div class="meta">${money(l.monto)} al ${esc(l.interes)}% · ${(PLAN[l.plan]||PLAN.s)[0]} · ${c.pagas}/${esc(l.cuotas)} cuotas${c.prox?' · próxima '+esc(fmt(c.prox)):''}</div>
-      <div class="bar"><i style="width:${Math.min(100,c.pagado/c.total*100).toFixed(1)}%"></i></div>
-      <div class="nums"><div>Cuota<b>${money(c.cuota)}</b></div><div>Total<b>${money(c.total)}</b></div><div>Cobrado<b>${money(c.pagado)}</b></div><div>Resta<b>${money(c.resta)}</b></div></div>
-      ${c.done?'':`<div class="acts"><button class="ok" data-a="cuota">Cobrar cuota · ${money(Math.min(c.resta,c.cuota*(c.pagas+1)-c.pagado>0.5?c.cuota*(c.pagas+1)-c.pagado:c.cuota))}</button><input type="number" min="1" step="any" placeholder="Otro monto" aria-label="Otro monto" inputmode="decimal"><button data-a="parcial">Registrar</button></div>
-      <a class="wa" href="${esc(waLink(l.tel,rec))}" target="_blank" rel="noopener">Recordar por WhatsApp</a>`}
-      <details><summary>Pagos (${l.pagos.length}) y cronograma</summary>
-        <ul class="hist">${l.pagos.length?l.pagos.map((p,i)=>`<li><span>${esc(fmt(parse(p.fecha)))}</span><span style="display:flex;align-items:center;gap:6px">${money(p.monto)} <a class="x" style="display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:10px;color:var(--ok);text-decoration:none;font-size:13px;font-weight:700" href="${esc(waLink(l.tel,reciboTexto(l,i)))}" target="_blank" rel="noopener">Recibo</a><button class="x" data-a="unpay" data-i="${i}" aria-label="Borrar pago">✕</button></span></li>`).join(''):'<li>Sin pagos todavía</li>'}</ul>
-        <ul class="hist">${Array.from({length:l.cuotas},(_,i)=>{const d=dueDate(l,i);const st=i<c.pagas?'pagada':(d<t?'vencida':'pendiente');return `<li><span>Cuota ${i+1} · ${esc(fmt(d))}</span><span style="color:${st==='pagada'?'var(--ok)':st==='vencida'?'var(--bad)':'var(--mut)'}">${st}</span></li>`}).join('')}</ul>
-        <button class="bad" data-a="del" style="width:100%;margin-top:10px">Eliminar cliente</button>
-      </details></article>`}).join('');
+  $('#list').innerHTML=vis.length?vis.map(({l,c})=>tarjeta(l,c,t,false)).join('')
+    :`<div class="empty">${loans.length?'No hay préstamos con este filtro.':'Todavía no hay préstamos. Tocá Nuevo para cargar el primero.'}</div>`;
+}
+
+function renderFicha(){
+  const c=clientes().get(fichaId);if(!c)return;
+  const t=today();
+  const rs=c.loans.map(l=>({l,c:calc(l,t)}));
+  $('#fNom').textContent=c.nombre;
+  $('#fTel').textContent=c.tel?`WhatsApp ${c.tel}`:'Sin WhatsApp cargado';
+  $('#fWa').href=waLink(c.tel,'');$('#fWa').hidden=!c.tel;
+  const act=rs.filter(r=>!r.c.done).length;
+  const aT=rs.reduce((a,r)=>a+r.c.aTiempo,0),tar=rs.reduce((a,r)=>a+r.c.tarde,0);
+  const punt=aT+tar?Math.round(aT/(aT+tar)*100)+'%':'—';
+  const debe=rs.reduce((a,r)=>a+r.c.resta,0);
+  $('#fStats').innerHTML=[
+    ['',`${rs.length}`,`Préstamo${rs.length>1?'s':''} · ${act} activo${act!==1?'s':''}`],
+    ['y',money(rs.reduce((a,r)=>a+r.l.monto,0)),'Prestado en total'],
+    ['g',money(rs.reduce((a,r)=>a+r.c.pagado+r.c.moraPagada,0)),'Pagó en total'],
+    [debe>0.5?'r':'g',debe>0.5?money(debe):punt,debe>0.5?`Saldo · puntualidad ${punt}`:'Puntualidad'],
+  ].map(([k,v,s])=>`<div class="kpi ${k}"><b>${esc(v)}</b><span>${esc(s)}</span></div>`).join('');
+  $('#fNuevo').textContent=act?'Nuevo préstamo':'Renovar préstamo';
+  $('#fList').innerHTML=rs.sort((a,b)=>(a.c.done-b.c.done)||String(b.l.inicio).localeCompare(String(a.l.inicio))).map(r=>tarjeta(r.l,r.c,t,true)).join('');
 }
 
 /* ---------- eventos ---------- */
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;render()};
 $('#q').oninput=render;
 $('#dList').addEventListener('click',e=>{
+  const f=e.target.closest('[data-ficha]');if(f){abrirFicha(f.dataset.ficha);return}
   const b=e.target.closest('button[data-pay]');if(!b)return;
   const l=loans.find(x=>x.id===b.dataset.pay);if(l)payNext(l);
 });
-$('#list').addEventListener('click',e=>{
-  const b=e.target.closest('button[data-a]');if(!b)return;
+document.addEventListener('click',e=>{
+  const b=e.target.closest('article.cl [data-a]');if(!b)return;
   const art=b.closest('article'),l=loans.find(x=>x.id===art.dataset.id);if(!l)return;
   const a=b.dataset.a;
+  if(a==='ficha')abrirFicha(cid(l));
   if(a==='cuota')payNext(l);
   if(a==='parcial'){const v=+art.querySelector('.acts input').value;if(v>0)pay(l,v)}
   if(a==='unpay'){const i=+b.dataset.i,p=l.pagos.splice(i,1)[0];put(l);render();toast('Pago borrado',()=>{l.pagos.splice(i,0,p);put(l);render()})}
-  if(a==='del')modal(`<form><h2>¿Eliminar a ${esc(l.nombre)}?</h2><p class="sub">Se borra el préstamo y todos sus pagos.</p><div class="row"><button class="bad">Eliminar</button><button type="button" data-x>Cancelar</button></div></form>`,()=>{
-    const i=loans.indexOf(l);loans.splice(i,1);del(l.id);render();
-    toast('Cliente eliminado',()=>{loans.splice(i,0,l);put(l);render()});
-  });
+  if(a==='edit')editarPrestamo(l);
+  if(a==='perdon')perdonar(l);
+  if(a==='renovar')prefill(cid(l),true);
+  if(a==='del')eliminar(l);
 });
+$('#fEdit').onclick=()=>editarCliente(fichaId);
+$('#fNuevo').onclick=()=>{const c=clientes().get(fichaId);prefill(fichaId,c&&c.loans.every(l=>calc(l).done))};
+document.querySelector('nav a[data-v="nuevo"]').addEventListener('click',()=>{if($('#nCli').value&&view!=='nuevo')resetForm()});
 
 /* ---------- instalar como app ---------- */
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
@@ -486,7 +699,7 @@ let iosDone=false;try{iosDone=localStorage.getItem('iosTip')==='1'}catch(e){}
 if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone&&!iosDone)$('#iosTip').hidden=false;
 $('#iosX').onclick=()=>{$('#iosTip').hidden=true;try{localStorage.setItem('iosTip','1')}catch(e){}};
 
-preview();
+resetForm();
 view=location.hash.slice(1)||'panel';
 load();
 }
