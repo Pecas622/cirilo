@@ -146,6 +146,7 @@ nav a span.ic{position:relative;display:flex}
 .mora .x{min-height:34px;padding:0 10px;background:#fff;border-color:#f3c4bf;color:var(--bad);font-size:13px}
 .cl.done{background:#fbfcfb}
 .opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.hist button.x[data-a=editpago]{min-height:36px;padding:0 10px;font-size:13px;border-radius:10px}
 a.x.recibo{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:10px;color:var(--ok);text-decoration:none;font-size:13px;font-weight:700}
 #modal .box{max-height:calc(100dvh - 32px);overflow:auto}
 #modal .form{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -549,6 +550,35 @@ function perdonar(l){
     toast('Recargo perdonado',()=>{l.mora_perdon=antes;put(l);render()});
   });
 }
+const ordenarPagos=l=>l.pagos.sort((x,y)=>String(x.fecha).localeCompare(String(y.fecha)));
+function editarPago(l,i){
+  const p=l.pagos[i];if(!p)return;
+  const conMora=p.mora>0||l.mora>0;
+  modal(`<form><h2>Editar pago</h2><p class="sub">${esc(l.nombre)} · comprobante N° ${esc(p.nro||i+1)}</p>
+    <div class="form" style="margin-top:12px">
+      <label class="full">Fecha<input name="fecha" type="date" required value="${esc(String(p.fecha).slice(0,10))}"></label>
+      <label class="${conMora?'':'full'}">${conMora?'A cuotas':'Monto'}<input name="monto" type="number" min="0" step="any" inputmode="decimal" value="${esc(p.monto)}"></label>
+      ${conMora?`<label>A recargo<input name="mora" type="number" min="0" step="any" inputmode="decimal" value="${esc(p.mora||0)}"></label>`:''}
+    </div>
+    <p class="err" id="peErr" style="color:var(--bad);min-height:20px;margin:8px 0 0;font-size:14px"></p>
+    <div class="row"><button class="pri">Guardar</button><button type="button" data-x>Cancelar</button></div>
+    <button type="button" class="bad" id="peDel" style="width:100%;margin-top:10px">Borrar este pago</button></form>`,f=>{
+    const fecha=f.elements.fecha.value,monto=+f.elements.monto.value||0,mora=conMora?(+f.elements.mora.value||0):0;
+    if(!fecha){$('#peErr').textContent='Poné la fecha del pago';return false}
+    if(monto+mora<=0){$('#peErr').textContent='El monto tiene que ser mayor a 0. Para quitarlo, usá Borrar.';return false}
+    const total=calc(l).total,otros=l.pagos.reduce((a,x)=>x===p?a:a+x.monto,0);
+    if(otros+monto>total+0.5){$('#peErr').textContent=`Supera lo que debe en cuotas. Máximo ${money(total-otros)}.`;return false}
+    const antes={...p};
+    Object.assign(p,{fecha,monto:r2(monto),mora:r2(mora)});ordenarPagos(l);put(l);render();
+    toast('Pago corregido',()=>{Object.assign(p,antes);ordenarPagos(l);put(l);render()});
+  });
+  $('#peDel').onclick=e=>{
+    const b=e.currentTarget;
+    if(!b.dataset.ok){b.dataset.ok='1';b.textContent=`¿Seguro? Tocá de nuevo para borrar ${money(p.monto+(p.mora||0))}`;return}
+    const j=l.pagos.indexOf(p);if(j>-1)l.pagos.splice(j,1);put(l);render();close();
+    toast('Pago borrado',()=>{l.pagos.push(p);ordenarPagos(l);put(l);render()});
+  };
+}
 function eliminar(l){
   modal(`<form><h2>¿Eliminar este préstamo?</h2><p class="sub">${esc(l.nombre)} · ${money(l.monto)}. Se borra el préstamo y todos sus pagos.</p><div class="row"><button class="bad">Eliminar</button><button type="button" data-x>Cancelar</button></div></form>`,()=>{
     const i=loans.indexOf(l);loans.splice(i,1);del(l.id);render();
@@ -570,7 +600,7 @@ function tarjeta(l,c,t,enFicha){
       :`<div class="acts"><button class="ok" data-a="cuota">Cobrar ${c.capResta<0.5?'recargo':'cuota'} · ${money(c.proxCuota+c.moraPend)}</button><input type="number" min="1" step="any" placeholder="Otro monto" aria-label="Otro monto" inputmode="decimal"><button data-a="parcial">Registrar</button></div>
       <a class="wa" href="${esc(waLink(l.tel,recordatorio(l,c)))}" target="_blank" rel="noopener">Recordar por WhatsApp</a>`}
     <details><summary>Pagos (${l.pagos.length}), cronograma y opciones</summary>
-      <ul class="hist">${l.pagos.length?l.pagos.map((p,i)=>`<li><span>${esc(fmt(parse(p.fecha)))}${p.mora>0?` <small style="color:var(--bad)">+${money(p.mora)} recargo</small>`:''}</span><span style="display:flex;align-items:center;gap:6px">${money(p.monto+(p.mora||0))} <a class="x recibo" href="${esc(waLink(l.tel,reciboTexto(l,i)))}" target="_blank" rel="noopener">Recibo</a><button class="x" data-a="unpay" data-i="${i}" aria-label="Borrar pago">✕</button></span></li>`).join(''):'<li>Sin pagos todavía</li>'}</ul>
+      <ul class="hist">${l.pagos.length?l.pagos.map((p,i)=>`<li><span>${esc(fmt(parse(p.fecha)))}${p.mora>0?` <small style="color:var(--bad)">+${money(p.mora)} recargo</small>`:''}</span><span style="display:flex;align-items:center;gap:6px">${money(p.monto+(p.mora||0))} <a class="x recibo" href="${esc(waLink(l.tel,reciboTexto(l,i)))}" target="_blank" rel="noopener">Recibo</a><button class="x" data-a="editpago" data-i="${i}" aria-label="Editar pago">Editar</button></span></li>`).join(''):'<li>Sin pagos todavía</li>'}</ul>
       <ul class="hist">${Array.from({length:l.cuotas},(_,i)=>{const d=dueDate(l,i);const st=i<c.pagas?'pagada':(d<t?'vencida':'pendiente');return `<li><span>Cuota ${i+1} · ${esc(fmt(d))}</span><span style="color:${st==='pagada'?'var(--ok)':st==='vencida'?'var(--bad)':'var(--mut)'}">${st}</span></li>`}).join('')}</ul>
       ${l.mora>0?`<p class="sub" style="font-size:13px;margin-top:8px">Recargo: ${esc(moraTxt(l))}.</p>`:''}
       <div class="opts"><button data-a="edit">Editar préstamo</button><button class="bad" data-a="del">Eliminar</button></div>
@@ -693,7 +723,7 @@ document.addEventListener('click',e=>{
   if(a==='ficha')abrirFicha(cid(l));
   if(a==='cuota')payNext(l);
   if(a==='parcial'){const v=+art.querySelector('.acts input').value;if(v>0)pay(l,v)}
-  if(a==='unpay'){const i=+b.dataset.i,p=l.pagos.splice(i,1)[0];put(l);render();toast('Pago borrado',()=>{l.pagos.splice(i,0,p);put(l);render()})}
+  if(a==='editpago')editarPago(l,+b.dataset.i);
   if(a==='edit')editarPrestamo(l);
   if(a==='perdon')perdonar(l);
   if(a==='renovar')prefill(cid(l),true);
